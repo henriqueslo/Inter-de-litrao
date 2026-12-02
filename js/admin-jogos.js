@@ -49,7 +49,7 @@ async function runAudit(){
     const itemsHtml = divergencias.map(d=>{
       const dt = new Date(d.date + 'T12:00:00');
       const label = dt.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'});
-      return `<div class="audit-item" onclick="goToMatchAudit(${d.id})">
+      return `<div class="audit-item" role="button" tabindex="0" onclick="goToMatchAudit(${d.id})">
         <span>${label} · vs ${esc(d.opponent || 'Adversário')}</span>
         <span><b>Placar: ${d.home_score}</b> · Ficha: ${d.golsFicha}</span>
       </div>`;
@@ -79,7 +79,7 @@ function matchCardHtml(m){
   const scoreLabel = (m.home_score !== null && m.away_score !== null) ? ` · ${m.home_score}x${m.away_score}` : '';
   const isOpen = !!expandedMatches[m.id];
   return `<div class="match-card" id="match-card-${m.id}">
-    <div class="match-header" onclick="toggleMatch(${m.id})">
+    <div class="match-header" id="mh-${m.id}" role="button" tabindex="0" aria-expanded="${isOpen}" aria-controls="body-${m.id}" onclick="toggleMatch(${m.id})">
       <span class="date-box">${dateLabel}</span>
       <div class="info">
         <div class="opp">${esc(status)}${scoreLabel}</div>
@@ -95,21 +95,21 @@ function matchCardHtml(m){
 
 function matchEditPanelHtml(m){
   return `
-    <label>Adversário</label>
+    <label for="opp-${m.id}">Adversário</label>
     <input type="text" id="opp-${m.id}" value="${esc(m.opponent||'')}">
     <div class="score-inline" style="margin-top:10px;">
-      <div><label style="margin:0 0 4px;">Gols Inter</label><input type="number" id="home-${m.id}" value="${m.home_score ?? ''}"></div>
-      <div><label style="margin:0 0 4px;">Gols advers.</label><input type="number" id="away-${m.id}" value="${m.away_score ?? ''}"></div>
+      <div><label for="home-${m.id}" style="margin:0 0 4px;">Gols Inter</label><input type="number" id="home-${m.id}" value="${m.home_score ?? ''}"></div>
+      <div><label for="away-${m.id}" style="margin:0 0 4px;">Gols advers.</label><input type="number" id="away-${m.id}" value="${m.away_score ?? ''}"></div>
     </div>
-    <div class="checkbox-row"><input type="checkbox" id="open-${m.id}" ${m.is_open?'checked':''}> <label style="margin:0;">Disponível pra marcar</label></div>
-    <div class="checkbox-row"><input type="checkbox" id="folga-${m.id}" ${m.is_folga?'checked':''}> <label style="margin:0;">Folga</label></div>
-    <label>Observação</label>
+    <div class="checkbox-row"><input type="checkbox" id="open-${m.id}" ${m.is_open?'checked':''}> <label for="open-${m.id}" style="margin:0;">Disponível pra marcar</label></div>
+    <div class="checkbox-row"><input type="checkbox" id="folga-${m.id}" ${m.is_folga?'checked':''}> <label for="folga-${m.id}" style="margin:0;">Folga</label></div>
+    <label for="note-${m.id}">Observação</label>
     <input type="text" id="note-${m.id}" value="${esc(m.note||'')}">
     <div class="row-actions">
       <button class="btn btn-ouro btn-sm" onclick="saveMatch(${m.id})">Salvar jogo</button>
       <button class="btn btn-vermelho btn-sm" onclick="deleteMatch(${m.id})">Excluir jogo</button>
     </div>
-    <div id="matchMsg-${m.id}"></div>
+    <div id="matchMsg-${m.id}" aria-live="polite"></div>
 
     <div class="lineup-block">
       <div class="lineup-block-title">⚽ Ficha técnica (escalação)</div>
@@ -124,6 +124,8 @@ async function toggleMatch(id){
   const chev = document.getElementById(`chev-${id}`);
   const body = document.getElementById(`body-${id}`);
   chev.classList.toggle('open', !wasOpen);
+  const header = document.getElementById(`mh-${id}`);
+  if(header) header.setAttribute('aria-expanded', String(!wasOpen));
   body.classList.toggle('open', !wasOpen);
 
   if(!wasOpen){
@@ -219,40 +221,40 @@ async function loadLineup(matchId){
 
 function lineupRowHtml(matchId, p){
   return `<div class="lineup-row" id="lineup-${p.id}">
-    <input type="number" id="lnum-${p.id}" value="${p.shirt_number ?? ''}" placeholder="Nº">
-    <input type="text" id="lpos-${p.id}" value="${esc(p.position||'')}" placeholder="Posição">
-    <input type="text" class="grid-full" id="lname-${p.id}" list="playerRosterList" value="${esc(p.player_name||'')}" placeholder="Nome do jogador" onchange="autofillPosition(this)">
+    <input type="number" id="lnum-${p.id}" value="${p.shirt_number ?? ''}" placeholder="Nº" aria-label="Número da camisa">
+    <input type="text" id="lpos-${p.id}" value="${esc(p.position||'')}" placeholder="Posição" aria-label="Posição">
+    <input type="text" class="grid-full" id="lname-${p.id}" list="playerRosterList" value="${esc(p.player_name||'')}" placeholder="Nome do jogador" aria-label="Nome do jogador" onchange="autofillPosition(this)">
     <div class="stat-inputs">
-      <div><label>Gols</label><input type="number" id="lgols-${p.id}" value="${p.gols ?? 0}"></div>
-      <div><label>Assist.</label><input type="number" id="lassist-${p.id}" value="${p.assistencias ?? 0}"></div>
-      <div><label>Amarelo</label><input type="number" id="lam-${p.id}" value="${p.amarelo ?? 0}"></div>
-      <div><label>Vermelho</label><input type="number" id="lve-${p.id}" value="${p.vermelho ?? 0}"></div>
+      <div><label for="lgols-${p.id}">Gols</label><input type="number" id="lgols-${p.id}" value="${p.gols ?? 0}"></div>
+      <div><label for="lassist-${p.id}">Assist.</label><input type="number" id="lassist-${p.id}" value="${p.assistencias ?? 0}"></div>
+      <div><label for="lam-${p.id}">Amarelo</label><input type="number" id="lam-${p.id}" value="${p.amarelo ?? 0}"></div>
+      <div><label for="lve-${p.id}">Vermelho</label><input type="number" id="lve-${p.id}" value="${p.vermelho ?? 0}"></div>
     </div>
-    <div class="mvp-row"><input type="checkbox" id="lmvp-${p.id}" ${p.mvp?'checked':''}> <label style="margin:0;">MVP da partida</label></div>
+    <div class="mvp-row"><input type="checkbox" id="lmvp-${p.id}" ${p.mvp?'checked':''}> <label for="lmvp-${p.id}" style="margin:0;">MVP da partida</label></div>
     <div class="row-actions">
       <button class="btn btn-ouro btn-sm" onclick="saveLineupRow(${matchId}, ${p.id})">Salvar</button>
       <button class="btn btn-vermelho btn-sm" onclick="deleteLineupRow(${matchId}, ${p.id})">Remover</button>
     </div>
-    <div id="lineupMsg-${p.id}"></div>
+    <div id="lineupMsg-${p.id}" aria-live="polite"></div>
   </div>`;
 }
 
 function lineupAddRowHtml(matchId){
   return `<div class="lineup-row lineup-add" id="lineup-new-${matchId}">
-    <input type="number" id="newlnum-${matchId}" placeholder="Nº">
-    <input type="text" id="newlpos-${matchId}" placeholder="Posição">
-    <input type="text" class="grid-full" id="newlname-${matchId}" list="playerRosterList" placeholder="Nome do jogador" onchange="autofillPosition(this)">
+    <input type="number" id="newlnum-${matchId}" placeholder="Nº" aria-label="Número da camisa">
+    <input type="text" id="newlpos-${matchId}" placeholder="Posição" aria-label="Posição">
+    <input type="text" class="grid-full" id="newlname-${matchId}" list="playerRosterList" placeholder="Nome do jogador" aria-label="Nome do jogador" onchange="autofillPosition(this)">
     <div class="stat-inputs">
-      <div><label>Gols</label><input type="number" id="newlgols-${matchId}" value="0"></div>
-      <div><label>Assist.</label><input type="number" id="newlassist-${matchId}" value="0"></div>
-      <div><label>Amarelo</label><input type="number" id="newlam-${matchId}" value="0"></div>
-      <div><label>Vermelho</label><input type="number" id="newlve-${matchId}" value="0"></div>
+      <div><label for="newlgols-${matchId}">Gols</label><input type="number" id="newlgols-${matchId}" value="0"></div>
+      <div><label for="newlassist-${matchId}">Assist.</label><input type="number" id="newlassist-${matchId}" value="0"></div>
+      <div><label for="newlam-${matchId}">Amarelo</label><input type="number" id="newlam-${matchId}" value="0"></div>
+      <div><label for="newlve-${matchId}">Vermelho</label><input type="number" id="newlve-${matchId}" value="0"></div>
     </div>
-    <div class="mvp-row"><input type="checkbox" id="newlmvp-${matchId}"> <label style="margin:0;">MVP da partida</label></div>
+    <div class="mvp-row"><input type="checkbox" id="newlmvp-${matchId}"> <label for="newlmvp-${matchId}" style="margin:0;">MVP da partida</label></div>
     <div class="row-actions">
       <button class="btn btn-ouro btn-sm" onclick="addLineupRow(${matchId})">+ Adicionar jogador a esta ficha</button>
     </div>
-    <div id="lineupAddMsg-${matchId}"></div>
+    <div id="lineupAddMsg-${matchId}" aria-live="polite"></div>
   </div>`;
 }
 

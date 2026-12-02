@@ -37,3 +37,5 @@
   .success-msg{color:var(--verde); font-size:13px; margin-top:8px;}
 
   .loading{text-align:center; color:var(--cinza); font-size:13px; padding:20px;}
+  /* dentro de cartões claros o cinza padrão ficava com pouco contraste */
+  .card .loading, .match-body .loading, .player-item .loading{color:#5c5646;}

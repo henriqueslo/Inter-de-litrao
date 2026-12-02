@@ -65,13 +65,13 @@ function renderNamesList(){
           ${n.jogos} jogo${n.jogos===1?'':'s'} · ${n.gols} gol${n.gols===1?'':'s'} · ${n.assist} assistência${n.assist===1?'':'s'}
         </div>
         <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-          <select id="mergeTo-${i}" style="flex:1; min-width:150px;">
+          <select id="mergeTo-${i}" aria-label="Unificar ${esc(n.name)} com o jogador" style="flex:1; min-width:150px;">
             <option value="">Unificar com...</option>
             ${opcoes}
           </select>
           <button class="btn btn-ouro btn-sm" onclick="mergeName(${i})">Unificar</button>
         </div>
-        <div id="nameMsg-${i}"></div>
+        <div id="nameMsg-${i}" aria-live="polite"></div>
       </div>
     </div>
   `).join('');
@@ -139,8 +139,8 @@ function playerItemHtml(p){
   const vinculado = !!p.user_id;
   return `<div class="player-item" id="player-${p.id}">
     <div class="info">
-      <input type="text" id="pname-${p.id}" value="${esc(p.name||'')}">
-      <input type="text" id="ppos-${p.id}" value="${esc(p.position||'')}" placeholder="Posição">
+      <input type="text" id="pname-${p.id}" aria-label="Nome do jogador" value="${esc(p.name||'')}">
+      <input type="text" id="ppos-${p.id}" aria-label="Posição do jogador" value="${esc(p.position||'')}" placeholder="Posição">
       <div class="row-actions" style="margin-top:8px;">
         <button class="btn btn-ouro btn-sm" onclick="savePlayer(${p.id})">Salvar</button>
         <button class="btn btn-vermelho btn-sm" onclick="deletePlayer(${p.id})">Remover</button>

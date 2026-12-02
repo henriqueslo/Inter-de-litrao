@@ -1,6 +1,6 @@
 // Acessibilidade das páginas públicas: auditoria automática (axe) + uso só com teclado.
 const AxeBuilder = require('@axe-core/playwright').default;
-const { test, expect, mockSupabase, at, login } = require('./fixtures');
+const { test, expect, mockSupabase, at, login, adminSession } = require('./fixtures');
 
 const ENCERRADA = '2026-11-19T13:00:00-03:00';
 const ABERTA = '2026-11-19T10:00:00-03:00';
@@ -149,5 +149,85 @@ test.describe('uso só com teclado', () => {
     await page.goto('/index.html');
     const duracao = await page.evaluate(() => getComputedStyle(document.querySelector('.btn')).transitionDuration);
     expect(parseFloat(duracao)).toBeLessThan(0.001);
+  });
+});
+
+test.describe('admin: auditoria automática (axe)', () => {
+  test('tela de entrada (admin e admin-elenco)', async ({ page }) => {
+    await mockSupabase(page);
+    for (const pagina of ['/admin.html', '/admin-elenco.html']) {
+      await page.goto(pagina);
+      await expect(page.locator('#loginScreen')).toBeVisible();
+      await semProblemasDeAcessibilidade(page);
+    }
+  });
+
+  test('admin: lista de jogos e painel de edição com a ficha aberta', async ({ page }) => {
+    await mockSupabase(page, { admin: true });
+    await adminSession(page);
+    await at(page, ENCERRADA);
+    await page.goto('/admin.html');
+    await expect(page.locator('#matchesList')).toContainText('Time <b>X</b>');
+    await semProblemasDeAcessibilidade(page);
+
+    await page.locator('.match-header', { hasText: '18/11' }).click();
+    await expect(page.locator('#lineup-11')).toBeVisible();
+    await semProblemasDeAcessibilidade(page);
+  });
+
+  test('admin-elenco: elenco e nomes das fichas', async ({ page }) => {
+    await mockSupabase(page, { admin: true });
+    await adminSession(page);
+    await page.goto('/admin-elenco.html');
+    await expect(page.locator('#namesList')).toContainText('Ciclano');
+    await semProblemasDeAcessibilidade(page);
+  });
+});
+
+test.describe('admin: uso só com teclado', () => {
+  test('login: Enter no campo de senha entra', async ({ page }) => {
+    await mockSupabase(page, { admin: true });
+    await page.goto('/admin.html');
+    await page.getByLabel('E-mail').fill('admin@time.com');
+    await page.getByLabel('Senha').fill('senha-certa');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#mainScreen')).toBeVisible();
+  });
+
+  test('cartão de jogo abre e fecha com Enter e Espaço, e informa o estado (aria-expanded)', async ({ page }) => {
+    await mockSupabase(page, { admin: true });
+    await adminSession(page);
+    await page.goto('/admin.html');
+
+    const cabecalho = page.getByRole('button', { name: /18\/11/ });
+    await expect(cabecalho).toHaveAttribute('aria-expanded', 'false');
+    await cabecalho.focus();
+    await page.keyboard.press('Enter');
+    await expect(cabecalho).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#opp-1')).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(cabecalho).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('campos do admin têm rótulo (acha pelo nome visível)', async ({ page }) => {
+    await mockSupabase(page, { admin: true });
+    await adminSession(page);
+    await page.goto('/admin.html');
+    await expect(page.getByLabel('Data', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Gols Inter')).toBeVisible();
+    await expect(page.getByLabel('Data disponível pra marcar')).toBeVisible();
+
+    await page.locator('.match-header', { hasText: '18/11' }).click();
+    await expect(page.getByLabel('Nome do jogador').first()).toBeVisible();
+    await expect(page.getByLabel('Número da camisa').first()).toBeVisible();
+  });
+
+  test('admin-elenco: busca e unificação têm nome acessível', async ({ page }) => {
+    await mockSupabase(page, { admin: true });
+    await adminSession(page);
+    await page.goto('/admin-elenco.html');
+    await expect(page.getByLabel('Buscar jogador')).toBeVisible();
+    await expect(page.getByLabel('Nome', { exact: true })).toBeVisible();
+    await expect(page.getByLabel(/Unificar Ciclano com o jogador/)).toBeVisible();
   });
 });
