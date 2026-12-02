@@ -35,7 +35,7 @@ function playerRowHtml(p){
 
 function navBtnHtml(match, direction){
   if(!match){
-    return `<div class="nav-btn ${direction} disabled">
+    return `<div class="nav-btn ${direction} disabled" aria-disabled="true">
       <span class="nav-label">${direction === 'prev' ? '← Anterior' : 'Próximo →'}</span>
       <span class="nav-opp">—</span>
     </div>`;
@@ -106,7 +106,7 @@ async function renderVoteArea(match, lineup, matchId){
           <div class="vote-bar-track"><div class="vote-bar-fill" style="width:${pct}%;"></div></div>
         </div>`;
       }).join('')
-      + (rest > 0 ? `<p style="font-size:11.5px;color:#8B8578;text-align:center;margin-top:8px;">+ ${rest} jogador${rest===1?'':'es'} com votos</p>` : '');
+      + (rest > 0 ? `<p style="font-size:11.5px;color:#5c5646;text-align:center;margin-top:8px;">+ ${rest} jogador${rest===1?'':'es'} com votos</p>` : '');
   };
 
   if(!open){
@@ -142,7 +142,7 @@ async function renderVoteArea(match, lineup, matchId){
         <div class="vote-title">Pódio da votação</div>
         <div class="vote-sub">${totalVotes} voto${totalVotes===1?'':'s'} no total · votação encerrada</div>
         ${tallyHtml()}
-        ${outros.length === 0 ? '<p style="font-size:12px;color:#8B8578;margin-top:6px;">Ninguém mais recebeu votos.</p>' : ''}
+        ${outros.length === 0 ? '<p style="font-size:12px;color:#5c5646;margin-top:6px;">Ninguém mais recebeu votos.</p>' : ''}
       </div>`;
     return;
   }
@@ -162,7 +162,7 @@ async function renderVoteArea(match, lineup, matchId){
       <div class="vote-title">🏆 Craque da Partida</div>
       <div class="vote-sub">Sua conta ainda não está vinculada a um atleta do elenco. Escolha seu nome pra liberar o voto:</div>
       <div id="claimArea">${await claimFormHtml()}</div>
-      <div id="voteMsg"></div>
+      <div id="voteMsg" role="status" aria-live="polite"></div>
     </div>`;
     return;
   }
@@ -181,11 +181,11 @@ async function renderVoteArea(match, lineup, matchId){
   el.innerHTML = `<div class="vote-card">
     <div class="vote-title">🏆 Craque da Partida</div>
     <div class="vote-sub">Votando como <b>${esc(playerRoster.name)}</b> · aberto até meio-dia do dia seguinte ao jogo</div>
-    ${candidatesHtml}
+    <div role="radiogroup" aria-label="Escolha o craque da partida">${candidatesHtml}</div>
     <div class="row-actions" style="margin-top:10px;">
       <button class="btn btn-ouro btn-sm" onclick="submitVote(${matchId})">${myVote ? 'Atualizar voto' : 'Votar'}</button>
     </div>
-    <div id="voteMsg"></div>
+    <div id="voteMsg" role="status" aria-live="polite"></div>
     <div class="group-label" style="margin-top:18px;">Resultado parcial</div>
     ${tallyHtml()}
   </div>`;
@@ -200,8 +200,8 @@ function loginFormHtml(){
     <div class="row-actions" style="margin-top:10px;">
       <button class="btn btn-ouro btn-sm" onclick="playerLoginSubmit()">Entrar</button>
     </div>
-    <div id="authMsg" class="vote-msg"></div>
-    <span class="vote-toggle" onclick="showSignupForm()">Ainda não tem conta? Cadastre-se</span>
+    <div id="authMsg" class="vote-msg" role="status" aria-live="polite"></div>
+    <button type="button" class="vote-toggle" onclick="showSignupForm()">Ainda não tem conta? Cadastre-se</button>
   `;
 }
 
@@ -231,8 +231,8 @@ function showSignupForm(){
     <div class="row-actions" style="margin-top:10px;">
       <button class="btn btn-ouro btn-sm" onclick="playerSignupSubmit()">Criar conta</button>
     </div>
-    <div id="authMsg" class="vote-msg"></div>
-    <span class="vote-toggle" onclick="location.reload()">Já tem conta? Fazer login</span>
+    <div id="authMsg" class="vote-msg" role="status" aria-live="polite"></div>
+    <button type="button" class="vote-toggle" onclick="location.reload()">Já tem conta? Fazer login</button>
   `;
 }
 
@@ -577,7 +577,7 @@ async function init(){
           </div>
           <div class="summary-footer">${resultTagHtml(m.home_score, m.away_score)}</div>
           <div class="venue">A.A. Anhangüera · Rua dos Italianos, 1261 – Bom Retiro</div>
-          ${m.home_score !== null ? '<div style="text-align:center; margin-top:14px;"><button class="btn btn-ouro" onclick="shareResultCard()">📤 Compartilhar resultado</button><div id="shareMsg" style="font-size:12px; color:#5c5646; margin-top:6px;"></div></div>' : ''}
+          ${m.home_score !== null ? '<div style="text-align:center; margin-top:14px;"><button class="btn btn-ouro" onclick="shareResultCard()">📤 Compartilhar resultado</button><div id="shareMsg" role="status" aria-live="polite" style="font-size:12px; color:#5c5646; margin-top:6px;"></div></div>' : ''}
         </div>
       </div>
     `;

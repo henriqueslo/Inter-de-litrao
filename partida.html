@@ -16,22 +16,24 @@
 </head>
 <body>
 
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
 <header class="top">
   <div class="top-inner">
     <a class="back" href="index.html#resultados">← Voltar</a>
     <span class="brand display">Inter de Litrão</span>
-    <a href="#" id="accountLink" onclick="openAccountModal(); return false;" style="margin-left:12px; font-size:13px; color:var(--ouro-claro); text-decoration:none; font-weight:700;">Entrar</a>
+    <a href="#" id="accountLink" aria-haspopup="dialog" onclick="openAccountModal(); return false;" style="margin-left:12px; font-size:13px; color:var(--ouro-claro); text-decoration:none; font-weight:700;">Entrar</a>
   </div>
 </header>
 
 <div id="accountModal" class="modal-overlay">
-  <div class="modal-card">
-    <span class="modal-close" onclick="closeAccountModal()">✕</span>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
+    <button type="button" class="modal-close" aria-label="Fechar" onclick="closeAccountModal()">✕</button>
     <div id="accountModalBody"></div>
   </div>
 </div>
 
-<div class="wrap">
+<main class="wrap" id="conteudo" tabindex="-1">
   <div id="summaryArea"><p class="loading">Carregando ficha técnica...</p></div>
 
   <div id="voteArea"></div>
@@ -39,7 +41,7 @@
   <div id="lineupArea"></div>
 
   <div id="matchNav"></div>
-</div>
+</main>
 
 <footer>🟡⚫ Jogar como bebemos ⚫🟡</footer>
 

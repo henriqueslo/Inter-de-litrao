@@ -251,4 +251,63 @@ test.describe('admin', () => {
     await expect(page.locator('#mainScreen')).toBeHidden();
     await expect(page.locator('#loginScreen')).toBeVisible();
   });
+
+  test('escalação: nome do elenco (mesmo com maiúsculas/espaços diferentes) grava o roster_id', async ({ page }) => {
+    const { calls } = await mockSupabase(page, { admin: true });
+    await adminSession(page);
+    await page.goto('/admin.html');
+    await page.locator('.match-header', { hasText: '18/11' }).click();
+
+    await page.fill('#newlname-1', '  beltrano SILVA ');
+    await page.getByRole('button', { name: /Adicionar jogador/ }).click();
+
+    await expect.poll(() => calls.find((c) => c.method === 'POST' && c.url.includes('/lineup_entries'))).toBeTruthy();
+    const post = calls.find((c) => c.method === 'POST' && c.url.includes('/lineup_entries'));
+    expect(post.body).toMatchObject({ match_id: 1, player_name: 'Beltrano Silva', roster_id: 2 });
+  });
+
+  test('escalação: jogador avulso (fora do elenco) fica sem roster_id e mantém o nome digitado', async ({ page }) => {
+    const { calls } = await mockSupabase(page, { admin: true });
+    await adminSession(page);
+    await page.goto('/admin.html');
+    await page.locator('.match-header', { hasText: '18/11' }).click();
+
+    await page.fill('#newlname-1', 'Jogador Avulso');
+    await page.getByRole('button', { name: /Adicionar jogador/ }).click();
+
+    await expect.poll(() => calls.find((c) => c.method === 'POST' && c.url.includes('/lineup_entries'))).toBeTruthy();
+    const post = calls.find((c) => c.method === 'POST' && c.url.includes('/lineup_entries'));
+    expect(post.body).toMatchObject({ player_name: 'Jogador Avulso', roster_id: null });
+  });
+
+  test('escalação: salvar uma linha existente atualiza o roster_id', async ({ page }) => {
+    const { calls } = await mockSupabase(page, { admin: true });
+    await adminSession(page);
+    await page.goto('/admin.html');
+    await page.locator('.match-header', { hasText: '18/11' }).click();
+
+    await page.fill('#lname-11', 'fulano <i>teste</i>');
+    await page.locator('#lineup-11').getByRole('button', { name: 'Salvar' }).click();
+
+    await expect.poll(() => calls.find((c) => c.method === 'PATCH' && c.url.includes('/lineup_entries?id=eq.11'))).toBeTruthy();
+    const patch = calls.find((c) => c.method === 'PATCH' && c.url.includes('/lineup_entries?id=eq.11'));
+    expect(patch.body).toMatchObject({ player_name: 'Fulano <i>teste</i>', roster_id: 1 });
+  });
+
+  test('admin-elenco: unificar nome chama a função segura do banco (sem reescrever fichas)', async ({ page }) => {
+    const { calls } = await mockSupabase(page, { admin: true });
+    await adminSession(page);
+    page.on('dialog', (d) => d.accept());
+    await page.goto('/admin-elenco.html');
+
+    await expect(page.locator('#namesList')).toContainText('Ciclano');
+    await page.locator('#mergeTo-1').selectOption({ label: 'Beltrano Silva' }); // 1 = Ciclano (ordem alfabética)
+    await page.locator('#name-1').getByRole('button', { name: 'Unificar' }).click();
+
+    await expect.poll(() => calls.find((c) => c.url.includes('/rpc/vincular_nome_ao_elenco'))).toBeTruthy();
+    const rpc = calls.find((c) => c.url.includes('/rpc/vincular_nome_ao_elenco'));
+    expect(rpc.body).toEqual({ p_nome: 'Ciclano', p_roster_id: 2 });
+    // nada de PATCH direto reescrevendo o nome nas escalações
+    expect(calls.some((c) => c.method === 'PATCH' && c.url.includes('/lineup_entries'))).toBe(false);
+  });
 });

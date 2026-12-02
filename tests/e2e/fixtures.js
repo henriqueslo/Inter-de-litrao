@@ -73,7 +73,10 @@ const test = base.extend({
     const problems = [];
     page.on('pageerror', (e) => problems.push('erro de JS: ' + e.message));
     page.on('console', (m) => {
-      if (m.type() === 'error' && /Content Security Policy|Refused to/.test(m.text())) problems.push('CSP: ' + m.text());
+      const txt = m.text();
+      // o axe lê a folha de estilo do Google Fonts via fetch para auditar; só ele faz isso (a página só a carrega)
+      if (/Connecting to 'https:\/\/fonts\.googleapis\.com/.test(txt)) return;
+      if (m.type() === 'error' && /Content Security Policy|Refused to/.test(txt)) problems.push('CSP: ' + txt);
     });
     await use(problems);
     expect(problems, 'erros no navegador').toEqual([]);
