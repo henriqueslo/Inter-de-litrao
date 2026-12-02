@@ -1,0 +1,88 @@
+/* Estilos específicos de admin.html */
+  .wrap{max-width:680px; margin:0 auto; padding:20px 16px 60px;}
+
+  input[type=text], input[type=email], input[type=password], input[type=number], input[type=date]{
+    width:100%; padding:9px 10px; border-radius:8px; border:1.5px solid #ddd2ae;
+    font-family:'Work Sans'; font-size:14px; background:#fff; color:var(--preto);
+  }
+
+  .checkbox-row{display:flex; align-items:center; gap:8px; margin-top:10px; font-size:13px;}
+
+  .checkbox-row input{width:auto;}
+
+  .btn:disabled{opacity:.5; cursor:not-allowed;}
+
+  /* ---------- MATCH CARD (colapsável) ---------- */
+  .match-card{background:var(--osso); color:var(--preto); border-radius:14px; margin-bottom:10px; overflow:hidden; box-shadow:0 4px 12px rgba(0,0,0,.2);}
+
+  .match-header{
+    display:flex; align-items:center; gap:10px; padding:12px 14px; cursor:pointer;
+    background:var(--osso-2);
+  }
+
+  .match-header .date-box{
+    font-family:'Space Mono'; font-weight:700; font-size:13px; background:var(--preto); color:var(--ouro-claro);
+    padding:5px 8px; border-radius:8px; flex-shrink:0;
+  }
+
+  .match-header .info{flex:1; min-width:0;}
+
+  .match-header .opp{font-weight:700; font-size:14px;}
+
+  .match-header .status{font-size:11px; color:#5c5646;}
+
+  .match-header .chev{transition:transform .2s ease; flex-shrink:0; color:#5c5646;}
+
+  .match-header .chev.open{transform:rotate(180deg);}
+
+  .match-body{display:none; padding:14px; border-top:1px dashed #ddd2ae;}
+
+  .match-body.open{display:block;}
+
+  .score-inline{display:flex; align-items:center; gap:8px;}
+
+  .score-inline > div{flex:1;}
+
+  /* ---------- FICHA TÉCNICA (escalação) ---------- */
+  .lineup-block{margin-top:16px; border-top:1px solid #ddd2ae; padding-top:12px;}
+
+  .lineup-block-title{font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:#5c5646; margin-bottom:10px;}
+
+  .lineup-row{
+    display:grid; grid-template-columns:44px 1fr; gap:6px 8px; align-items:center;
+    background:#fff; border:1px solid #eee2c0; border-radius:10px; padding:10px; margin-bottom:8px;
+  }
+
+  .lineup-row input[type=text], .lineup-row input[type=number]{padding:6px 8px; font-size:13px;}
+
+  .lineup-row .grid-full{grid-column:1 / -1;}
+
+  .lineup-row .stat-inputs{grid-column:1/-1; display:grid; grid-template-columns:repeat(4,1fr); gap:6px;}
+
+  .lineup-row .stat-inputs label{margin:0 0 2px; font-size:9px;}
+
+  .lineup-row .mvp-row{grid-column:1/-1; display:flex; align-items:center; gap:6px; font-size:12px;}
+
+  .lineup-row .row-actions{grid-column:1/-1; margin-top:2px;}
+
+  .lineup-add{background:var(--osso-2); border:1.5px dashed var(--ouro);}
+
+  /* ---------- AUDITORIA (divergencia placar x ficha tecnica) ---------- */
+  .audit-banner{
+    background:#fdece9; border:1.5px solid var(--vermelho); border-radius:12px;
+    padding:12px 14px; margin-bottom:16px; color:#7a1f1f;
+  }
+
+  .audit-banner .audit-title{font-weight:700; font-size:13.5px; margin-bottom:6px;}
+
+  .audit-item{
+    display:flex; justify-content:space-between; align-items:center; gap:8px;
+    background:#fff; border-radius:8px; padding:7px 10px; margin-top:6px; cursor:pointer; font-size:12.5px;
+  }
+
+  .audit-item:hover{background:#fff5f2;}
+
+  .audit-ok{
+    background:#eafbee; border:1.5px solid var(--verde); border-radius:12px;
+    padding:10px 14px; margin-bottom:16px; color:#1d4b28; font-size:13px; font-weight:700;
+  }
