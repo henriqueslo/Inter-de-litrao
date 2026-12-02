@@ -1,0 +1,39 @@
+# Inter de Litrão
+
+Site do time Inter de Litrão: agenda, resultados, ficha técnica das partidas, ranking
+e votação do craque da partida. Publicado no GitHub Pages em
+<https://www.interdelitrao.com.br>.
+
+## Como funciona
+
+Site estático (HTML, CSS e JavaScript puros, sem build). O banco de dados e o login ficam no
+[Supabase](https://supabase.com); as páginas conversam com ele direto do navegador.
+
+| Arquivo | Para que serve |
+|---|---|
+| `index.html` | Página principal (próximo jogo, agenda, resultados, ranking) |
+| `partida.html` | Ficha da partida e votação do craque |
+| `conta.js` | Login e cadastro do jogador (compartilhado) |
+| `admin.html` | Admin: jogos e escalações (acesse digitando o endereço, não há link público) |
+| `admin-elenco.html` | Admin: elenco e unificação de nomes |
+| `supabase/` | Scripts SQL do banco (veja abaixo) |
+
+## Segurança
+
+- A chave `sb_publishable_...` nas páginas é pública por desenho. **A proteção real está no RLS do Supabase.**
+- Nunca coloque no repositório a chave `service_role` nem senhas.
+- Admins são cadastrados direto no painel do Supabase (tabela `admins`); o site não cria admins.
+- Todo texto vindo do banco deve passar por `esc()` antes de entrar em HTML.
+
+## Scripts SQL (`supabase/`)
+
+Rodar no SQL Editor do Supabase.
+
+- `auditoria.sql`: consultas de leitura para conferir RLS, permissões e funções.
+- `endurecimento.sql`: remove permissões não usadas e exige login em `claim_roster`.
+- `janela-votacao.sql`: votação fecha às 12h (Brasília) do dia seguinte ao jogo.
+
+## Como alterar o site
+
+Edite os arquivos, abra um Pull Request e faça o merge no `main`. O GitHub Pages publica sozinho.
+Antes de aprovar, abra as 4 páginas e teste: login, voto e edição no admin.
