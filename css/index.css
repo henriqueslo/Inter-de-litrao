@@ -385,3 +385,30 @@
     .hero h1{font-size:28px;}
     .ticket .stub{width:58px;}
   }
+
+  /* ---------- Telas largas (computador): aproveita o espaço. O celular não muda. ---------- */
+  @media (min-width:900px){
+    .top-inner{max-width:1040px; padding-left:32px; padding-right:32px;}
+    .next-ticket{max-width:640px; margin-left:auto; margin-right:auto;}
+
+    main > .wrap{
+      max-width:1040px; padding:0 32px;
+      display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:auto 1fr; column-gap:56px; align-items:start;
+    }
+    #marcar{grid-column:1; grid-row:1 / span 2;}
+    #agenda{grid-column:2; grid-row:1;}
+    #resultados{grid-column:2; grid-row:2;}
+    #numeros, #artilharia, #local{grid-column:1 / -1;}
+
+    /* números do time em uma faixa só */
+    .stats-grid{grid-template-columns:repeat(4,1fr);}
+    .stat-card.wide{grid-column:auto;}
+
+    /* artilheiros e garçons lado a lado */
+    #artilharia{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:56px;}
+    #artilharia .sec-head, #artilharia .save-note{grid-column:1 / -1;}
+
+    /* contato: cartão não precisa esticar na largura toda */
+    #local .info-card, #local .contact-card{max-width:640px;}
+  }
+
