@@ -1,0 +1,6 @@
+/* Base compartilhada: regras idênticas em todas as páginas */
+  *{box-sizing:border-box;}
+
+  .display{font-family:'Anton', sans-serif; letter-spacing:.5px; text-transform:uppercase;}
+
+  .btn-ouro{background:var(--ouro); color:var(--preto);}

@@ -1,0 +1,55 @@
+/* Componentes do site público (home e partida): modal, tags, cabeçalho */
+  .mono{font-family:'Space Mono', monospace;}
+
+  a{color:inherit;}
+
+  header.top{
+    position:sticky; top:0; z-index:50;
+    background:rgba(21,19,15,.92); backdrop-filter:blur(6px);
+    border-bottom:1px solid rgba(242,174,30,.25);
+  }
+
+  .tag-v{background:var(--verde); color:#fff;}
+
+  .tag-d{background:var(--vermelho); color:#fff;}
+
+  .tag-e{background:var(--cinza); color:#fff;}
+
+  .sec-head .tag{font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--ouro); font-weight:700;}
+
+  /* ---------- MODAL DE CONTA (login/cadastro) ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,.65); z-index:200;
+    display:none; align-items:center; justify-content:center; padding:20px;
+  }
+
+  .modal-overlay.open{display:flex;}
+
+  .modal-card{
+    background:var(--osso); color:var(--preto); border-radius:16px; padding:22px;
+    max-width:360px; width:100%; max-height:85vh; overflow-y:auto; position:relative;
+  }
+
+  .modal-close{position:absolute; top:14px; right:16px; cursor:pointer; font-size:16px; color:#8B8578;}
+
+  .modal-card label{display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; color:#5c5646; margin:12px 0 4px;}
+
+  .modal-card label:first-of-type{margin-top:0;}
+
+  .modal-card input[type=email], .modal-card input[type=password], .modal-card select{
+    width:100%; padding:9px 10px; border-radius:8px; border:1.5px solid #ddd2ae; font-family:'Work Sans'; font-size:14px; background:#fff; color:var(--preto);
+  }
+
+  .modal-card input:focus, .modal-card select:focus{outline:2px solid var(--ouro); border-color:var(--ouro);}
+
+  .modal-title{font-weight:800; font-size:16px; margin-bottom:4px; padding-right:20px;}
+
+  .modal-sub{font-size:12px; color:#5c5646; margin-bottom:14px;}
+
+  .modal-toggle{font-size:12.5px; color:var(--ouro); text-decoration:underline; cursor:pointer; margin-top:12px; display:inline-block;}
+
+  .modal-msg{font-size:12.5px; margin-top:8px;}
+
+  .modal-msg.ok{color:var(--verde);}
+
+  .modal-msg.err{color:var(--vermelho);}
