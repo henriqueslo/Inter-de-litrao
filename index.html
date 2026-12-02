@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://crrjrzetvkvnjvlrvtdp.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="description" content="Inter de Litrão — agenda de jogos, resultados, artilharia e marcação de partidas. Quartas-feiras, 21h, A.A. Anhangüera.">
 <meta property="og:title" content="Inter de Litrão ⚽🍺">
@@ -720,13 +721,13 @@ function renderAgenda(){
       const mon = MESES[dt.getMonth()];
       const wd = DIAS_SEMANA[dt.getDay()];
       if(m.folga){
-        itemsHtml += `<a class="ticket folga" href="#marcar" onclick="goToMarcar('${m.date}')">
+        itemsHtml += `<a class="ticket folga" href="#marcar" onclick="goToMarcar('${esc(m.date)}')">
           <div class="stub"><div class="d">${dayNum}</div><div class="m">${mon}</div><div class="wd">${wd}</div></div>
           <div class="divider"></div>
           <div class="content"><div><div class="opp">Sem jogo</div><div class="meta">${esc(m.note||'')}</div></div></div>
         </a>`;
       } else if(m.open){
-        itemsHtml += `<a class="ticket open" href="#marcar" onclick="goToMarcar('${m.date}')">
+        itemsHtml += `<a class="ticket open" href="#marcar" onclick="goToMarcar('${esc(m.date)}')">
           <div class="stub"><div class="d">${dayNum}</div><div class="m">${mon}</div><div class="wd">${wd}</div></div>
           <div class="divider"></div>
           <div class="content"><div><div class="opp">Data disponível</div><div class="meta">${HORA} · ${VENUE}</div></div>
@@ -734,7 +735,7 @@ function renderAgenda(){
           </div>
         </a>`;
       } else {
-        itemsHtml += `<a class="ticket" href="#marcar" onclick="goToMarcar('${m.date}')">
+        itemsHtml += `<a class="ticket" href="#marcar" onclick="goToMarcar('${esc(m.date)}')">
           <div class="stub"><div class="d">${dayNum}</div><div class="m">${mon}</div><div class="wd">${wd}</div></div>
           <div class="divider"></div>
           <div class="content"><div><div class="opp">vs ${esc(m.opp)}</div><div class="meta">${HORA} · ${VENUE}</div></div>

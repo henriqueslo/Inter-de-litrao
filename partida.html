@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://crrjrzetvkvnjvlrvtdp.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="description" content="Ficha técnica do jogo — Inter de Litrão">
 <link rel="icon" type="image/png" href="assets/favicon.png">
@@ -279,7 +280,7 @@ async function renderVoteArea(match, lineup, matchId){
   renderAccountLink();
 
   const tallyRes = await fetch(`${SUPABASE_URL}/rest/v1/mvp_vote_counts?match_id=eq.${matchId}&select=voted_for_lineup_entry_id,votes`, { headers: playerHeaders() });
-  const tallyRows = await tallyRes.json();
+  const tallyRows = await okJson(tallyRes);
   const counts = {};
   let totalVotes = 0;
   tallyRows.forEach(v => { counts[v.voted_for_lineup_entry_id] = v.votes; totalVotes += v.votes; });
@@ -381,7 +382,7 @@ async function renderVoteArea(match, lineup, matchId){
 
   // pode votar — busca voto já existente
   const myVoteRes = await fetch(`${SUPABASE_URL}/rest/v1/mvp_votes?match_id=eq.${matchId}&voter_user_id=eq.${playerUser.id}&select=*`, { headers: playerHeaders() });
-  const myVotes = await myVoteRes.json();
+  const myVotes = await okJson(myVoteRes);
   const myVote = myVotes[0] || null;
 
   const candidatesHtml = lineup.map(p => `
@@ -420,8 +421,8 @@ function loginFormHtml(){
 async function claimFormHtml(){
   try{
     const res = await fetch(`${SUPABASE_URL}/rest/v1/roster?user_id=is.null&select=id,name&order=name.asc`, { headers: playerHeaders() });
-    const rows = await res.json();
-    const options = rows.map(r => `<option value="${r.id}">${r.name}</option>`).join('');
+    const rows = await okJson(res);
+    const options = rows.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
     return `
       <label>Seu nome no elenco</label>
       <select id="claimRosterId"><option value="">Selecione...</option>${options}</select>
@@ -519,7 +520,7 @@ async function submitVote(matchId){
   const votedFor = Number(checked.value);
   try{
     const existingRes = await fetch(`${SUPABASE_URL}/rest/v1/mvp_votes?match_id=eq.${matchId}&voter_user_id=eq.${playerUser.id}&select=id`, { headers: playerHeaders() });
-    const existing = await existingRes.json();
+    const existing = await okJson(existingRes);
     let res;
     if(existing.length){
       res = await fetch(`${SUPABASE_URL}/rest/v1/mvp_votes?id=eq.${existing[0].id}`, {
@@ -770,7 +771,7 @@ async function init(){
       fetch(`${SUPABASE_URL}/rest/v1/matches?id=eq.${id}&select=*`, { headers: headers() }),
       fetch(`${SUPABASE_URL}/rest/v1/matches?home_score=not.is.null&select=id,date,opponent&order=date.asc`, { headers: headers() })
     ]);
-    const matches = await matchRes.json();
+    const matches = await okJson(matchRes);
     if(!matches.length){
       summaryEl.innerHTML = '<p class="error-msg">Esse jogo não foi encontrado.</p>';
       return;
@@ -795,14 +796,14 @@ async function init(){
     `;
 
     // navegação entre jogos (só entre os que já têm placar/ficha)
-    const finished = await finishedRes.json();
+    const finished = await okJson(finishedRes);
     const idx = finished.findIndex(x => String(x.id) === String(id));
     const prevMatch = idx > 0 ? finished[idx - 1] : null;
     const nextMatch = (idx >= 0 && idx < finished.length - 1) ? finished[idx + 1] : null;
     navEl.innerHTML = `<div class="match-nav">${navBtnHtml(prevMatch,'prev')}${navBtnHtml(nextMatch,'next')}</div>`;
 
     const lineupRes = await fetch(`${SUPABASE_URL}/rest/v1/lineup_entries?match_id=eq.${id}&select=*&order=shirt_number.asc`, { headers: headers() });
-    const lineup = await lineupRes.json();
+    const lineup = await okJson(lineupRes);
 
     window._shareData = { m, lineup };
 

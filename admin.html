@@ -2,6 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://crrjrzetvkvnjvlrvtdp.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Inter de Litrão — Admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -155,6 +157,19 @@
 
 
 <script>
+/* Lê JSON de uma resposta do Supabase; lança erro se não for 2xx */
+async function okJson(res){
+  if(!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+
+/* Escape de HTML para qualquer dado vindo do banco */
+function esc(s){
+  return String(s ?? '')
+    .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+    .replaceAll('"','&quot;').replaceAll("'",'&#39;');
+}
+
 const SUPABASE_URL = 'https://crrjrzetvkvnjvlrvtdp.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_bFGO4xUX3YYu4RZGJjgDAg_FHZaReYe';
 
@@ -209,7 +224,7 @@ async function verifyIsAdmin(){
   try{
     const res = await fetch(`${SUPABASE_URL}/rest/v1/admins?select=user_id`, { headers: authHeaders() });
     if(!res.ok) return false;
-    const rows = await res.json();
+    const rows = await okJson(res);
     return rows.length > 0; // RLS: usuario so ve a propria linha, se existir
   }catch(e){ return false; }
 }
@@ -234,7 +249,7 @@ async function loadMatches(){
   try{
     const res = await fetch(`${SUPABASE_URL}/rest/v1/matches?select=*&order=date.desc`, { headers: authHeaders() });
     if(res.status === 401){ doLogout(); return; }
-    MATCHES_CACHE = await res.json();
+    MATCHES_CACHE = await okJson(res);
     if(MATCHES_CACHE.length === 0){ el.innerHTML = '<p class="loading">Nenhum jogo cadastrado.</p>'; return; }
     el.innerHTML = MATCHES_CACHE.map(m => matchCardHtml(m)).join('');
     runAudit();
@@ -247,7 +262,7 @@ async function runAudit(){
   const banner = document.getElementById('auditBanner');
   try{
     const res = await fetch(`${SUPABASE_URL}/rest/v1/lineup_entries?select=match_id,gols`, { headers: authHeaders() });
-    const rows = await res.json();
+    const rows = await okJson(res);
     const golsPorJogo = {};
     rows.forEach(r=>{
       golsPorJogo[r.match_id] = (golsPorJogo[r.match_id] || 0) + (r.gols || 0);
@@ -271,7 +286,7 @@ async function runAudit(){
       const dt = new Date(d.date + 'T12:00:00');
       const label = dt.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'});
       return `<div class="audit-item" onclick="goToMatchAudit(${d.id})">
-        <span>${label} · vs ${d.opponent || 'Adversário'}</span>
+        <span>${label} · vs ${esc(d.opponent || 'Adversário')}</span>
         <span><b>Placar: ${d.home_score}</b> · Ficha: ${d.golsFicha}</span>
       </div>`;
     }).join('');
@@ -303,7 +318,7 @@ function matchCardHtml(m){
     <div class="match-header" onclick="toggleMatch(${m.id})">
       <span class="date-box">${dateLabel}</span>
       <div class="info">
-        <div class="opp">${status}${scoreLabel}</div>
+        <div class="opp">${esc(status)}${scoreLabel}</div>
         <div class="status">Toque para editar e ver a ficha técnica</div>
       </div>
       <span class="chev ${isOpen?'open':''}" id="chev-${m.id}">▾</span>
@@ -317,7 +332,7 @@ function matchCardHtml(m){
 function matchEditPanelHtml(m){
   return `
     <label>Adversário</label>
-    <input type="text" id="opp-${m.id}" value="${(m.opponent||'').replace(/"/g,'&quot;')}">
+    <input type="text" id="opp-${m.id}" value="${esc(m.opponent||'')}">
     <div class="score-inline" style="margin-top:10px;">
       <div><label style="margin:0 0 4px;">Gols Inter</label><input type="number" id="home-${m.id}" value="${m.home_score ?? ''}"></div>
       <div><label style="margin:0 0 4px;">Gols advers.</label><input type="number" id="away-${m.id}" value="${m.away_score ?? ''}"></div>
@@ -325,7 +340,7 @@ function matchEditPanelHtml(m){
     <div class="checkbox-row"><input type="checkbox" id="open-${m.id}" ${m.is_open?'checked':''}> <label style="margin:0;">Disponível pra marcar</label></div>
     <div class="checkbox-row"><input type="checkbox" id="folga-${m.id}" ${m.is_folga?'checked':''}> <label style="margin:0;">Folga</label></div>
     <label>Observação</label>
-    <input type="text" id="note-${m.id}" value="${(m.note||'').replace(/"/g,'&quot;')}">
+    <input type="text" id="note-${m.id}" value="${esc(m.note||'')}">
     <div class="row-actions">
       <button class="btn btn-ouro btn-sm" onclick="saveMatch(${m.id})">Salvar jogo</button>
       <button class="btn btn-vermelho btn-sm" onclick="deleteMatch(${m.id})">Excluir jogo</button>
@@ -431,7 +446,7 @@ async function loadLineup(matchId){
   el.innerHTML = '<p class="loading">Carregando escalação...</p>';
   try{
     const res = await fetch(`${SUPABASE_URL}/rest/v1/lineup_entries?match_id=eq.${matchId}&select=*&order=shirt_number.asc`, { headers: authHeaders() });
-    const rows = await res.json();
+    const rows = await okJson(res);
     el.innerHTML = rows.map(p => lineupRowHtml(matchId, p)).join('') + lineupAddRowHtml(matchId);
   }catch(e){
     el.innerHTML = '<p class="error-msg">Erro ao carregar escalação.</p>';
@@ -441,8 +456,8 @@ async function loadLineup(matchId){
 function lineupRowHtml(matchId, p){
   return `<div class="lineup-row" id="lineup-${p.id}">
     <input type="number" id="lnum-${p.id}" value="${p.shirt_number ?? ''}" placeholder="Nº">
-    <input type="text" id="lpos-${p.id}" value="${(p.position||'').replace(/"/g,'&quot;')}" placeholder="Posição">
-    <input type="text" class="grid-full" id="lname-${p.id}" list="playerRosterList" value="${(p.player_name||'').replace(/"/g,'&quot;')}" placeholder="Nome do jogador" onchange="autofillPosition(this)">
+    <input type="text" id="lpos-${p.id}" value="${esc(p.position||'')}" placeholder="Posição">
+    <input type="text" class="grid-full" id="lname-${p.id}" list="playerRosterList" value="${esc(p.player_name||'')}" placeholder="Nome do jogador" onchange="autofillPosition(this)">
     <div class="stat-inputs">
       <div><label>Gols</label><input type="number" id="lgols-${p.id}" value="${p.gols ?? 0}"></div>
       <div><label>Assist.</label><input type="number" id="lassist-${p.id}" value="${p.assistencias ?? 0}"></div>
@@ -556,7 +571,7 @@ function autofillPosition(nameInput){
 async function loadPlayerRoster(){
   try{
     const res = await fetch(`${SUPABASE_URL}/rest/v1/roster?select=name,position&order=name.asc`, { headers: authHeaders() });
-    PLAYER_ROSTER = await res.json();
+    PLAYER_ROSTER = await okJson(res);
   }catch(e){
     PLAYER_ROSTER = [];
   }
@@ -565,7 +580,7 @@ async function loadPlayerRoster(){
 
 function populatePlayerRoster(){
   const list = document.getElementById('playerRosterList');
-  list.innerHTML = PLAYER_ROSTER.map(p => `<option value="${p.name.replace(/"/g,'&quot;')}">`).join('');
+  list.innerHTML = PLAYER_ROSTER.map(p => `<option value="${esc(p.name)}">`).join('');
 }
 
 /* ---------- INIT ---------- */
