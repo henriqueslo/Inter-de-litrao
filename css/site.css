@@ -9,11 +9,11 @@
     border-bottom:1px solid rgba(242,174,30,.25);
   }
 
-  .tag-v{background:var(--verde); color:#fff;}
+  .tag-v{background:#2F7A41; color:#fff;}
 
-  .tag-d{background:var(--vermelho); color:#fff;}
+  .tag-d{background:#C42B2B; color:#fff;}
 
-  .tag-e{background:var(--cinza); color:#fff;}
+  .tag-e{background:#6B6558; color:#fff;}
 
   .sec-head .tag{font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--ouro); font-weight:700;}
 
@@ -30,7 +30,7 @@
     max-width:360px; width:100%; max-height:85vh; overflow-y:auto; position:relative;
   }
 
-  .modal-close{position:absolute; top:14px; right:16px; cursor:pointer; font-size:16px; color:#8B8578;}
+  .modal-close{position:absolute; top:3px; right:4px; width:40px; height:40px; display:flex; align-items:center; justify-content:center; padding:0; background:none; border:0; border-radius:8px; cursor:pointer; font-size:16px; color:#5c5646;}
 
   .modal-card label{display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; color:#5c5646; margin:12px 0 4px;}
 
@@ -46,7 +46,7 @@
 
   .modal-sub{font-size:12px; color:#5c5646; margin-bottom:14px;}
 
-  .modal-toggle{font-size:12.5px; color:var(--ouro); text-decoration:underline; cursor:pointer; margin-top:12px; display:inline-block;}
+  .modal-toggle{font-family:inherit; font-size:12.5px; color:#8A5A00; text-decoration:underline; cursor:pointer; margin-top:12px; display:inline-block; background:none; border:0; padding:4px 0;}
 
   .modal-msg{font-size:12.5px; margin-top:8px;}
 

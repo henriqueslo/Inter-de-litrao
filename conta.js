@@ -53,40 +53,72 @@ function renderAccountLink(){
   }
 }
 
-function openAccountModal(){
+/* ---- acessibilidade do modal: foco, Esc e Tab preso dentro ---- */
+let modalOpener = null;
+const MODAL_FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
+
+function focusModal(){
+  const card = document.querySelector('#accountModal .modal-card');
+  if(!card) return;
+  const first = card.querySelector('#accountModalBody input, #accountModalBody select, #accountModalBody button') || card.querySelector('.modal-close');
+  if(first) first.focus();
+}
+
+function isAccountModalOpen(){
+  const m = document.getElementById('accountModal');
+  return !!m && m.classList.contains('open');
+}
+
+async function openAccountModal(){
+  modalOpener = document.activeElement;
   document.getElementById('accountModal').classList.add('open');
-  if(playerToken && playerUser) renderAccountModalLoggedIn();
+  if(playerToken && playerUser) await renderAccountModalLoggedIn();
   else renderLoginModalForm();
+  focusModal();
 }
 function closeAccountModal(){
   document.getElementById('accountModal').classList.remove('open');
+  if(modalOpener && typeof modalOpener.focus === 'function') modalOpener.focus();
+  modalOpener = null;
 }
+
+document.addEventListener('keydown', function(e){
+  if(!isAccountModalOpen()) return;
+  if(e.key === 'Escape'){ e.preventDefault(); closeAccountModal(); return; }
+  if(e.key !== 'Tab') return;
+  const card = document.querySelector('#accountModal .modal-card');
+  const items = [...card.querySelectorAll(MODAL_FOCUSABLE)].filter(el => el.offsetParent !== null);
+  if(!items.length) return;
+  const first = items[0], last = items[items.length - 1];
+  if(e.shiftKey && (document.activeElement === first || !card.contains(document.activeElement))){ e.preventDefault(); last.focus(); }
+  else if(!e.shiftKey && (document.activeElement === last || !card.contains(document.activeElement))){ e.preventDefault(); first.focus(); }
+});
 
 function renderLoginModalForm(){
   document.getElementById('accountModalBody').innerHTML = `
-    <div class="modal-title">Entrar</div>
+    <div class="modal-title" id="accountModalTitle">Entrar</div>
     <div class="modal-sub">Use sua conta pra votar no craque das partidas.</div>
-    <label>E-mail</label>
+    <label for="modalLoginEmail">E-mail</label>
     <input type="email" id="modalLoginEmail" maxlength="120" placeholder="seu@email.com">
-    <label>Senha</label>
+    <label for="modalLoginPass">Senha</label>
     <input type="password" id="modalLoginPass" maxlength="80" placeholder="••••••••">
     <div class="row-actions" style="margin-top:10px;"><button class="btn btn-ouro" onclick="modalLoginSubmit()">Entrar</button></div>
-    <div id="modalMsg" class="modal-msg"></div>
-    <span class="modal-toggle" onclick="renderSignupModalForm()">Ainda não tem conta? Cadastre-se</span>
+    <div id="modalMsg" class="modal-msg" role="status" aria-live="polite"></div>
+    <button type="button" class="modal-toggle" onclick="renderSignupModalForm(); focusModal();">Ainda não tem conta? Cadastre-se</button>
   `;
 }
 
 function renderSignupModalForm(){
   document.getElementById('accountModalBody').innerHTML = `
-    <div class="modal-title">Criar conta</div>
+    <div class="modal-title" id="accountModalTitle">Criar conta</div>
     <div class="modal-sub">Só o elenco consegue votar — depois de criar a conta, você vincula seu nome.</div>
-    <label>Seu e-mail</label>
+    <label for="modalSignupEmail">Seu e-mail</label>
     <input type="email" id="modalSignupEmail" maxlength="120" placeholder="seu@email.com">
-    <label>Crie uma senha</label>
+    <label for="modalSignupPass">Crie uma senha</label>
     <input type="password" id="modalSignupPass" maxlength="80" placeholder="mínimo 6 caracteres">
     <div class="row-actions" style="margin-top:10px;"><button class="btn btn-ouro" onclick="modalSignupSubmit()">Criar conta</button></div>
-    <div id="modalMsg" class="modal-msg"></div>
-    <span class="modal-toggle" onclick="renderLoginModalForm()">Já tem conta? Fazer login</span>
+    <div id="modalMsg" class="modal-msg" role="status" aria-live="polite"></div>
+    <button type="button" class="modal-toggle" onclick="renderLoginModalForm(); focusModal();">Já tem conta? Fazer login</button>
   `;
 }
 
@@ -99,18 +131,18 @@ async function renderAccountModalLoggedIn(){
       options = '<option value="">Selecione...</option>' + rows.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
     }catch(e){}
     document.getElementById('accountModalBody').innerHTML = `
-      <div class="modal-title">Falta vincular seu nome</div>
+      <div class="modal-title" id="accountModalTitle">Falta vincular seu nome</div>
       <div class="modal-sub">Escolha quem você é no elenco pra liberar sua conta.</div>
-      <label>Seu nome no elenco</label>
+      <label for="modalClaimRosterId">Seu nome no elenco</label>
       <select id="modalClaimRosterId">${options}</select>
       <div class="row-actions" style="margin-top:10px;"><button class="btn btn-ouro" onclick="modalClaimSubmit()">Vincular</button></div>
-      <div id="modalMsg" class="modal-msg"></div>
-      <span class="modal-toggle" onclick="modalLogout()">Sair</span>
+      <div id="modalMsg" class="modal-msg" role="status" aria-live="polite"></div>
+      <button type="button" class="modal-toggle" onclick="modalLogout()">Sair</button>
     `;
     return;
   }
   document.getElementById('accountModalBody').innerHTML = `
-    <div class="modal-title">Olá, ${esc(playerRoster.name)}! 👋</div>
+    <div class="modal-title" id="accountModalTitle">Olá, ${esc(playerRoster.name)}! 👋</div>
     <div class="modal-sub">${esc(playerUser.email)}</div>
     <div class="modal-sub">Sua conta está pronta pra votar no craque de cada partida.</div>
     <div class="row-actions"><button class="btn btn-outline" onclick="modalLogout()">Sair da conta</button></div>

@@ -46,6 +46,9 @@
   }
 
   .group-label::after{content:''; flex:1; height:1px; background:rgba(247,241,225,.15);}
+  /* dentro do cartão claro de votação o texto cinza ficava com pouco contraste */
+  .vote-card .group-label{color:#5c5646;}
+  .vote-card .group-label::after{background:rgba(21,19,15,.15);}
 
   .player-row{
     display:flex; align-items:center; gap:12px; background:var(--osso); color:var(--preto);
@@ -109,7 +112,7 @@
 
   .vote-card input:focus, .vote-card select:focus{outline:2px solid var(--ouro); border-color:var(--ouro);}
 
-  .vote-toggle{font-size:12.5px; color:var(--ouro); text-decoration:underline; cursor:pointer; margin-top:10px; display:inline-block;}
+  .vote-toggle{font-family:inherit; font-size:12.5px; color:#8A5A00; text-decoration:underline; cursor:pointer; margin-top:10px; display:inline-block; background:none; border:0; padding:4px 0;}
 
   .vote-candidate{
     display:flex; align-items:center; gap:10px; background:#fff; border:1.5px solid #eee2c0; border-radius:10px;

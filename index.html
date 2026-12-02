@@ -21,26 +21,29 @@
 </head>
 <body>
 
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
 <header class="top">
   <div class="top-inner">
     <img src="assets/logo.jpg" alt="Escudo Inter de Litrão">
-    <nav>
+    <nav aria-label="Principal">
       <a href="#marcar">Marcar jogo</a>
       <a href="#agenda">Agenda</a>
       <a href="#resultados">Resultados</a>
       <a href="#artilharia">Artilharia</a>
-      <a href="#" id="accountLink" onclick="openAccountModal(); return false;">Entrar</a>
+      <a href="#" id="accountLink" aria-haspopup="dialog" onclick="openAccountModal(); return false;">Entrar</a>
     </nav>
   </div>
 </header>
 
 <div id="accountModal" class="modal-overlay">
-  <div class="modal-card">
-    <span class="modal-close" onclick="closeAccountModal()">✕</span>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
+    <button type="button" class="modal-close" aria-label="Fechar" onclick="closeAccountModal()">✕</button>
     <div id="accountModalBody"></div>
   </div>
 </div>
 
+<main id="conteudo" tabindex="-1">
 <div class="hero">
   <div class="wrap">
     <div class="crest">
@@ -169,6 +172,7 @@
   </section>
 
 </div>
+</main>
 
 <footer>
   <div class="wrap">

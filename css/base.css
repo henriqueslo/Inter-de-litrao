@@ -4,3 +4,17 @@
   .display{font-family:'Anton', sans-serif; letter-spacing:.5px; text-transform:uppercase;}
 
   .btn-ouro{background:var(--ouro); color:var(--preto);}
+
+/* ---- Acessibilidade ---- */
+/* Foco visível por teclado: anel escuro por dentro + dourado por fora, legível em fundo claro e escuro */
+:focus-visible{outline:2px solid #15130F; outline-offset:0; box-shadow:0 0 0 4px #F2AE1E;}
+main[tabindex="-1"]:focus{outline:none; box-shadow:none;}
+
+/* Link para pular direto ao conteúdo (aparece só com o foco do teclado) */
+.skip-link{position:absolute; left:8px; top:-60px; z-index:300; background:#F2AE1E; color:#15130F; padding:10px 14px; border-radius:8px; font-weight:700; text-decoration:none;}
+.skip-link:focus{top:8px;}
+
+/* Quem pediu menos movimento no sistema não vê animações nem rolagem suave */
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important;}
+}
