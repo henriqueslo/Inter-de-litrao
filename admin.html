@@ -20,17 +20,18 @@
   <p>Ficha técnica dos jogos</p>
 </header>
 
+<main id="conteudo">
 <div id="loginScreen" class="wrap" style="max-width:360px; margin-top:40px;">
-  <div class="card">
+  <form class="card" onsubmit="doLogin(); return false;">
     <label for="loginEmail">E-mail</label>
-    <input type="email" id="loginEmail" placeholder="admin@time.com">
+    <input type="email" id="loginEmail" autocomplete="username" placeholder="admin@time.com">
     <label for="loginPass">Senha</label>
-    <input type="password" id="loginPass" placeholder="••••••••">
+    <input type="password" id="loginPass" autocomplete="current-password" placeholder="••••••••">
     <div class="row-actions">
-      <button class="btn btn-ouro" style="width:100%;" onclick="doLogin()">Entrar</button>
+      <button type="submit" class="btn btn-ouro" style="width:100%;">Entrar</button>
     </div>
-    <div id="loginError" class="error-msg"></div>
-  </div>
+    <div id="loginError" class="error-msg" role="alert"></div>
+  </form>
   <a style="display:block; text-align:center; font-size:12.5px; color:var(--cinza);" href="index.html">← Voltar para o site</a>
 </div>
 
@@ -45,27 +46,28 @@
 
   <div class="card">
     <div style="font-weight:700; margin-bottom:8px;">Adicionar jogo</div>
-    <label>Data</label>
+    <label for="newDate">Data</label>
     <input type="date" id="newDate">
-    <label>Adversário</label>
+    <label for="newOpp">Adversário</label>
     <input type="text" id="newOpp" placeholder="Ex: Capra FC (deixe em branco se for data aberta)">
     <div class="score-inline" style="margin-top:10px;">
-      <div><label style="margin:0 0 4px;">Gols Inter</label><input type="number" id="newHome"></div>
-      <div><label style="margin:0 0 4px;">Gols adversário</label><input type="number" id="newAway"></div>
+      <div><label for="newHome" style="margin:0 0 4px;">Gols Inter</label><input type="number" id="newHome"></div>
+      <div><label for="newAway" style="margin:0 0 4px;">Gols adversário</label><input type="number" id="newAway"></div>
     </div>
-    <div class="checkbox-row"><input type="checkbox" id="newOpen"> <label style="margin:0;">Data disponível pra marcar</label></div>
-    <div class="checkbox-row"><input type="checkbox" id="newFolga"> <label style="margin:0;">Sem jogo (folga)</label></div>
-    <label>Observação (opcional)</label>
+    <div class="checkbox-row"><input type="checkbox" id="newOpen"> <label for="newOpen" style="margin:0;">Data disponível pra marcar</label></div>
+    <div class="checkbox-row"><input type="checkbox" id="newFolga"> <label for="newFolga" style="margin:0;">Sem jogo (folga)</label></div>
+    <label for="newNote">Observação (opcional)</label>
     <input type="text" id="newNote" placeholder="Ex: Quarta de Cinzas">
     <div class="row-actions">
       <button class="btn btn-ouro" onclick="addMatch()">Adicionar</button>
     </div>
-    <div id="matchAddMsg"></div>
+    <div id="matchAddMsg" aria-live="polite"></div>
   </div>
 
   <div style="font-weight:700; margin:18px 0 10px;">Todos os jogos</div>
   <div id="matchesList" class="loading">Carregando...</div>
 </div>
+</main>
 
 <datalist id="playerRosterList"></datalist>
 

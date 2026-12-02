@@ -74,3 +74,12 @@ async function showMain(){
   document.getElementById('mainScreen').style.display = 'block';
   await onAdminReady(); // cada página define o que carregar depois do login
 }
+
+/* Elementos com role="button" (ex.: cartões de jogo) também funcionam com Enter e Espaço */
+document.addEventListener('keydown', function(e){
+  if(e.key !== 'Enter' && e.key !== ' ') return;
+  const el = e.target.closest && e.target.closest('[role="button"]');
+  if(!el || el !== e.target || el.tagName === 'BUTTON') return;
+  e.preventDefault();
+  el.click();
+});
