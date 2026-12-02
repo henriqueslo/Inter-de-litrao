@@ -23,7 +23,7 @@ const json = (route, body, status = 200) =>
  * opções: loggedIn (jogador com sessão), linked (conta vinculada ao elenco), fail (todas as chamadas dão erro 500)
  * devolve { calls } com as chamadas de escrita (POST/PATCH) para os testes conferirem.
  */
-async function mockSupabase(page, { loggedIn = false, linked = true, fail = false } = {}) {
+async function mockSupabase(page, { loggedIn = false, linked = true, fail = false, admin = false } = {}) {
   const calls = [];
   await page.route('**/*.supabase.co/**', async (route) => {
     const req = route.request();
@@ -31,6 +31,11 @@ async function mockSupabase(page, { loggedIn = false, linked = true, fail = fals
     const method = req.method();
     if (fail) return json(route, { message: 'erro' }, 500);
 
+    if (url.includes('/auth/v1/token')) {
+      const { password } = JSON.parse(req.postData() || '{}');
+      return password === 'senha-certa' ? json(route, { access_token: 'token-admin' }) : json(route, { error: 'invalid' }, 400);
+    }
+    if (url.includes('/rest/v1/admins')) return json(route, admin ? [{ user_id: 'admin-1' }] : []);
     if (url.includes('/auth/v1/user')) return loggedIn ? json(route, USER) : json(route, {}, 401);
     if (method !== 'GET') {
       calls.push({ method, url, body: req.postData() ? JSON.parse(req.postData()) : null });
@@ -45,7 +50,7 @@ async function mockSupabase(page, { loggedIn = false, linked = true, fail = fals
     if (url.includes('/rest/v1/lineup_entries')) return json(route, LINEUP);
     if (url.includes('/rest/v1/roster')) {
       if (url.includes('user_id=eq.')) return json(route, linked ? [MY_ROSTER] : []);
-      return json(route, [{ id: 1, name: 'Fulano', user_id: null }, { id: 2, name: 'Beltrano Silva', user_id: null }]);
+      return json(route, [{ id: 1, name: 'Fulano <i>teste</i>', position: 'GOL', user_id: null }, { id: 2, name: 'Beltrano Silva', position: 'ATA', user_id: null }]);
     }
     if (url.includes('mvp_vote_counts')) return json(route, [{ voted_for_lineup_entry_id: 12, votes: 3 }, { voted_for_lineup_entry_id: 13, votes: 1 }]);
     if (url.includes('mvp_votes')) return json(route, []);
@@ -71,6 +76,7 @@ const test = base.extend({
 
 // hora do "agora" do navegador (horário de Brasília)
 const at = (page, iso) => page.clock.setFixedTime(new Date(iso));
+const adminSession = (page) => page.addInitScript(() => sessionStorage.setItem('ilb_admin_token', 'token-admin'));
 const login = (page) => page.addInitScript(() => sessionStorage.setItem('ilb_player_token', 'token-de-teste'));
 
-module.exports = { test, expect, mockSupabase, at, login, MATCHES, LINEUP, USER };
+module.exports = { test, expect, mockSupabase, at, login, adminSession, MATCHES, LINEUP, USER };

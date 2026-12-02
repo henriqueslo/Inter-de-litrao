@@ -1,4 +1,4 @@
-const { test, expect, mockSupabase, at, login } = require('./fixtures');
+const { test, expect, mockSupabase, at, login, adminSession } = require('./fixtures');
 
 const JOGO_1_ENCERRADA = '2026-11-19T13:00:00-03:00'; // depois das 12h do dia seguinte
 const JOGO_1_ABERTA = '2026-11-19T10:00:00-03:00';    // antes das 12h do dia seguinte
@@ -159,5 +159,73 @@ test.describe('admin', () => {
     await mockSupabase(page);
     await page.goto('/index.html');
     await expect(page.locator('a[href*="admin"]')).toHaveCount(0);
+  });
+
+  test('login com senha errada mostra erro e não libera o painel', async ({ page }) => {
+    await mockSupabase(page);
+    await page.goto('/admin.html');
+    await page.fill('#loginEmail', 'admin@time.com');
+    await page.fill('#loginPass', 'errada');
+    await page.getByRole('button', { name: 'Entrar' }).click();
+    await expect(page.locator('#loginError')).toContainText('E-mail ou senha incorretos');
+    await expect(page.locator('#mainScreen')).toBeHidden();
+  });
+
+  test('conta válida, mas que não é admin, é barrada', async ({ page }) => {
+    await mockSupabase(page, { admin: false });
+    await page.goto('/admin.html');
+    await page.fill('#loginEmail', 'jogador@time.com');
+    await page.fill('#loginPass', 'senha-certa');
+    await page.getByRole('button', { name: 'Entrar' }).click();
+    await expect(page.locator('#loginError')).toContainText('não tem permissão de admin');
+    await expect(page.locator('#mainScreen')).toBeHidden();
+  });
+
+  test('admin entra, vê os jogos (texto do banco escapado) e a auditoria de placar', async ({ page }) => {
+    await mockSupabase(page, { admin: true });
+    await page.goto('/admin.html');
+    await page.fill('#loginEmail', 'admin@time.com');
+    await page.fill('#loginPass', 'senha-certa');
+    await page.getByRole('button', { name: 'Entrar' }).click();
+
+    await expect(page.locator('#mainScreen')).toBeVisible();
+    await expect(page.locator('#matchesList')).toContainText('Time <b>X</b>');
+    await expect(page.locator('#matchesList b')).toHaveCount(0);
+    await expect(page.locator('#auditBanner')).toContainText('diferentes do placar');
+  });
+
+  test('admin edita um jogo: envia PATCH só com os campos esperados', async ({ page }) => {
+    const { calls } = await mockSupabase(page, { admin: true });
+    await adminSession(page);
+    await page.goto('/admin.html');
+
+    await page.locator('.match-header', { hasText: '18/11' }).click();
+    await page.fill('#opp-1', 'Novo Adversário');
+    await page.fill('#home-1', '5');
+    await page.getByRole('button', { name: 'Salvar jogo' }).first().click();
+
+    await expect(page.locator('#matchMsg-1')).toContainText('Salvo!');
+    const patch = calls.find((c) => c.method === 'PATCH' && c.url.includes('/matches?id=eq.1'));
+    expect(patch, 'a edição deveria ter sido enviada').toBeTruthy();
+    expect(patch.body).toMatchObject({ opponent: 'Novo Adversário', home_score: 5, away_score: 1 });
+  });
+
+  test('admin-elenco: lista o elenco com nomes escapados', async ({ page }) => {
+    await mockSupabase(page, { admin: true });
+    await adminSession(page);
+    await page.goto('/admin-elenco.html');
+
+    await expect(page.locator('#mainScreen')).toBeVisible();
+    await expect(page.locator('#pname-2')).toHaveValue('Beltrano Silva');
+    await expect(page.locator('#pname-1')).toHaveValue('Fulano <i>teste</i>');
+    await expect(page.locator('#rosterList i')).toHaveCount(0);
+  });
+
+  test('sessão de admin vencida (401): volta para a tela de entrada', async ({ page }) => {
+    await mockSupabase(page, { fail: true });
+    await adminSession(page);
+    await page.goto('/admin.html');
+    await expect(page.locator('#mainScreen')).toBeHidden();
+    await expect(page.locator('#loginScreen')).toBeVisible();
   });
 });
