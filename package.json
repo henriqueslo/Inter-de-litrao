@@ -1,0 +1,13 @@
+{
+  "name": "inter-de-litrao",
+  "private": true,
+  "description": "Site do Inter de Litrão (estático). O package.json existe só para os testes.",
+  "scripts": {
+    "check": "node tests/check-static.js",
+    "test:e2e": "playwright test",
+    "test": "npm run check && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

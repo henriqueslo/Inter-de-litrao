@@ -1,0 +1,140 @@
+const { test, expect, mockSupabase, at, login } = require('./fixtures');
+
+const JOGO_1_ENCERRADA = '2026-11-19T13:00:00-03:00'; // depois das 12h do dia seguinte
+const JOGO_1_ABERTA = '2026-11-19T10:00:00-03:00';    // antes das 12h do dia seguinte
+
+test.describe('home', () => {
+  test('mostra resultados e ranking, com texto do banco sempre como texto (sem HTML)', async ({ page }) => {
+    await mockSupabase(page);
+    await at(page, JOGO_1_ENCERRADA);
+    await page.goto('/index.html');
+
+    // o adversário "Time <b>X</b>" aparece literalmente, e nenhum <b> foi criado
+    await expect(page.locator('#resultsList')).toContainText('Time <b>X</b>');
+    await expect(page.locator('#resultsList b')).toHaveCount(0);
+    await expect(page.locator('#scorersList')).toContainText('Beltrano');
+  });
+
+  test('quando o Supabase falha, mostra mensagem em vez de quebrar', async ({ page }) => {
+    await mockSupabase(page, { fail: true });
+    await page.goto('/index.html');
+    await expect(page.getByText('Não foi possível carregar os dados agora').first()).toBeVisible();
+  });
+});
+
+test.describe('partida', () => {
+  test('ficha técnica: placar, resultado, adversário e escalação', async ({ page }) => {
+    await mockSupabase(page);
+    await at(page, JOGO_1_ENCERRADA);
+    await page.goto('/partida.html?id=1');
+
+    await expect(page.locator('.score')).toHaveText('3 x 1');
+    await expect(page.locator('#summaryArea')).toContainText('Vitória');
+    await expect(page.locator('#summaryArea')).toContainText('Time <b>X</b>');
+    await expect(page.locator('#summaryArea b')).toHaveCount(0);
+    const escalacao = page.locator('#lineupArea');
+    await expect(escalacao).toContainText('Fulano');
+    await expect(escalacao).toContainText('Ciclano');
+    await expect(escalacao).toContainText('Reserva');
+    await expect(escalacao).toContainText('MVP');
+    await expect(page.locator('.match-nav')).toContainText('Bar do Zé'); // próximo jogo
+  });
+
+  test('votação encerrada: mostra o craque eleito e o pódio', async ({ page }) => {
+    await mockSupabase(page);
+    await at(page, JOGO_1_ENCERRADA);
+    await page.goto('/partida.html?id=1');
+
+    await expect(page.locator('#voteArea')).toContainText(/votação encerrada/i);
+    await expect(page.locator('#voteArea')).toContainText('Beltrano');
+    await expect(page.locator('#voteArea')).toContainText('3 votos');
+  });
+
+  test('votação aberta, sem login: pede para entrar', async ({ page }) => {
+    await mockSupabase(page);
+    await at(page, JOGO_1_ABERTA);
+    await page.goto('/partida.html?id=1');
+
+    await expect(page.locator('#voteArea')).toContainText('faça login');
+    await expect(page.locator('input[name="voteChoice"]')).toHaveCount(0);
+  });
+
+  test('votação aberta, jogador do elenco logado: consegue votar', async ({ page }) => {
+    const { calls } = await mockSupabase(page, { loggedIn: true });
+    await login(page);
+    await at(page, JOGO_1_ABERTA);
+    await page.goto('/partida.html?id=1');
+
+    await expect(page.locator('#voteArea')).toContainText('Votando como');
+    await page.locator('input[name="voteChoice"][value="13"]').check({ force: true });
+    await page.getByRole('button', { name: 'Votar' }).click();
+
+    await expect(page.locator('#voteMsg')).toContainText('Voto registrado');
+    const voto = calls.find((c) => c.method === 'POST' && c.url.includes('/mvp_votes'));
+    expect(voto, 'o voto deveria ter sido enviado').toBeTruthy();
+    expect(voto.body).toEqual({ match_id: 1, voter_user_id: 'user-1', voted_for_lineup_entry_id: 13 });
+  });
+
+  test('votar sem escolher ninguém não envia nada', async ({ page }) => {
+    const { calls } = await mockSupabase(page, { loggedIn: true });
+    await login(page);
+    await at(page, JOGO_1_ABERTA);
+    await page.goto('/partida.html?id=1');
+
+    await page.getByRole('button', { name: 'Votar' }).click();
+    await expect(page.locator('#voteMsg')).toContainText('Escolha um jogador');
+    expect(calls).toEqual([]);
+  });
+
+  test('conta logada, mas sem nome vinculado ao elenco: não libera o voto', async ({ page }) => {
+    await mockSupabase(page, { loggedIn: true, linked: false });
+    await login(page);
+    await at(page, JOGO_1_ABERTA);
+    await page.goto('/partida.html?id=1');
+
+    await expect(page.locator('#voteArea')).toContainText('ainda não está vinculada');
+    await expect(page.locator('input[name="voteChoice"]')).toHaveCount(0);
+  });
+
+  test('jogo que não existe: mostra aviso', async ({ page }) => {
+    await mockSupabase(page);
+    await page.goto('/partida.html?id=999');
+    await expect(page.locator('#summaryArea')).toContainText('não foi encontrado');
+  });
+
+  test('quando o Supabase falha, mostra mensagem em vez de quebrar', async ({ page }) => {
+    await mockSupabase(page, { fail: true });
+    await page.goto('/partida.html?id=1');
+    await expect(page.locator('#summaryArea')).toContainText('Não foi possível carregar a ficha técnica');
+  });
+
+  test('modal de login abre e fecha', async ({ page }) => {
+    await mockSupabase(page);
+    await page.goto('/partida.html?id=1');
+
+    await page.locator('#accountLink').click();
+    await expect(page.locator('#accountModal')).toHaveClass(/open/);
+    await expect(page.locator('#accountModal')).toContainText('Use sua conta pra votar');
+    await page.locator('#accountModal .modal-close').click();
+    await expect(page.locator('#accountModal')).not.toHaveClass(/open/);
+  });
+});
+
+test.describe('admin', () => {
+  for (const pagina of ['admin.html', 'admin-elenco.html']) {
+    test(`${pagina}: sem login mostra só a tela de entrada e não vaza dados`, async ({ page }) => {
+      await mockSupabase(page);
+      await page.goto('/' + pagina);
+
+      await expect(page.locator('#loginScreen')).toBeVisible();
+      await expect(page.locator('#mainScreen')).toBeHidden();
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+    });
+  }
+
+  test('home não tem mais link público para o admin', async ({ page }) => {
+    await mockSupabase(page);
+    await page.goto('/index.html');
+    await expect(page.locator('a[href*="admin"]')).toHaveCount(0);
+  });
+});
