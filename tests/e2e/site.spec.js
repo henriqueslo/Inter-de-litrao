@@ -15,6 +15,29 @@ test.describe('home', () => {
     await expect(page.locator('#scorersList')).toContainText('Beltrano');
   });
 
+  test('marcar jogo: monta a mensagem do WhatsApp com os dados preenchidos', async ({ page }) => {
+    await mockSupabase(page);
+    await page.addInitScript(() => { window.open = (u) => { window.__aberto = u; return null; }; });
+    await at(page, JOGO_1_ENCERRADA);
+    await page.goto('/index.html');
+
+    // a data aberta (09/12) aparece como opção
+    await expect(page.locator('#slotSelect option')).not.toHaveCount(0);
+    await page.fill('#teamName', 'FC Sextou');
+    await page.fill('#contactName', 'João');
+    await page.fill('#kitColor', 'azul');
+
+    await page.locator('#sendBtn').click();
+    const aberto = await page.evaluate(() => window.__aberto);
+    const url = new URL(aberto);
+    expect(url.hostname).toBe('wa.me');
+    const msg = url.searchParams.get('text');
+    expect(msg).toContain('João');
+    expect(msg).toContain('FC Sextou');
+    expect(msg).toContain('azul');
+    await expect(page.locator('#confirmMsg')).toBeVisible();
+  });
+
   test('quando o Supabase falha, mostra mensagem em vez de quebrar', async ({ page }) => {
     await mockSupabase(page, { fail: true });
     await page.goto('/index.html');
