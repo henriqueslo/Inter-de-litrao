@@ -12,6 +12,11 @@ const LINEUP = [
   { id: 13, match_id: 1, player_name: 'Ciclano', position: 'MEI', shirt_number: 8, gols: 1, assistencias: 2, mvp: false },
   { id: 14, match_id: 1, player_name: 'Reserva', position: 'Reserva', shirt_number: 12, gols: 0, assistencias: 0, mvp: false },
 ];
+// o que a view player_stats devolveria (números propositalmente diferentes da escalação de teste)
+const STATS = [
+  { name: 'Beltrano', jogos: 4, gols: 7, assist: 3 },
+  { name: 'Ciclano', jogos: 4, gols: 5, assist: 6 },
+];
 const USER = { id: 'user-1', email: 'jogador@teste.com' };
 const MY_ROSTER = { id: 2, name: 'Beltrano Silva', position: 'ATA', user_id: USER.id };
 
@@ -23,7 +28,7 @@ const json = (route, body, status = 200) =>
  * opções: loggedIn (jogador com sessão), linked (conta vinculada ao elenco), fail (todas as chamadas dão erro 500)
  * devolve { calls } com as chamadas de escrita (POST/PATCH) para os testes conferirem.
  */
-async function mockSupabase(page, { loggedIn = false, linked = true, fail = false, admin = false } = {}) {
+async function mockSupabase(page, { loggedIn = false, linked = true, fail = false, admin = false, statsView = true } = {}) {
   const calls = [];
   await page.route('**/*.supabase.co/**', async (route) => {
     const req = route.request();
@@ -47,6 +52,7 @@ async function mockSupabase(page, { loggedIn = false, linked = true, fail = fals
       if (url.includes('home_score=not.is.null')) return json(route, MATCHES.filter((x) => x.home_score !== null));
       return json(route, MATCHES);
     }
+    if (url.includes('/rest/v1/player_stats')) return statsView ? json(route, STATS) : json(route, { message: 'relation does not exist' }, 404);
     if (url.includes('/rest/v1/lineup_entries')) return json(route, LINEUP);
     if (url.includes('/rest/v1/roster')) {
       if (url.includes('user_id=eq.')) return json(route, linked ? [MY_ROSTER] : []);
@@ -79,4 +85,4 @@ const at = (page, iso) => page.clock.setFixedTime(new Date(iso));
 const adminSession = (page) => page.addInitScript(() => sessionStorage.setItem('ilb_admin_token', 'token-admin'));
 const login = (page) => page.addInitScript(() => sessionStorage.setItem('ilb_player_token', 'token-de-teste'));
 
-module.exports = { test, expect, mockSupabase, at, login, adminSession, MATCHES, LINEUP, USER };
+module.exports = { test, expect, mockSupabase, at, login, adminSession, STATS, MATCHES, LINEUP, USER };

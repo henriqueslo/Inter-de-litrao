@@ -14,10 +14,30 @@ async function supaGet(table, query){
 let MATCHES = [];
 let SQUAD = [];
 
+/* Estatísticas por jogador: vêm prontas da view player_stats (soma feita no banco).
+   Se a view não existir/falhar, cai para o cálculo antigo a partir das escalações. */
+async function loadSquad(){
+  try{
+    const rows = await supaGet('player_stats', 'select=name,jogos,gols,assist');
+    return rows.map(p => ({ name: p.name, jogos: p.jogos, gols: p.gols, assist: p.assist }));
+  }catch(e){
+    const lineupRaw = await supaGet('lineup_entries', 'select=match_id,player_name,gols,assistencias');
+    const agg = {};
+    lineupRaw.forEach(row=>{
+      const name = row.player_name;
+      if(!agg[name]) agg[name] = { name, jogos: new Set(), gols: 0, assist: 0 };
+      agg[name].jogos.add(row.match_id);
+      agg[name].gols += row.gols || 0;
+      agg[name].assist += row.assistencias || 0;
+    });
+    return Object.values(agg).map(p => ({ name: p.name, jogos: p.jogos.size, gols: p.gols, assist: p.assist }));
+  }
+}
+
 async function loadData(){
-  const [matchesRaw, lineupRaw] = await Promise.all([
+  const [matchesRaw, squad] = await Promise.all([
     supaGet('matches', 'select=*&order=date.asc'),
-    supaGet('lineup_entries', 'select=match_id,player_name,gols,assistencias')
+    loadSquad()
   ]);
 
   MATCHES = matchesRaw.map(m => ({
@@ -30,22 +50,7 @@ async function loadData(){
     score: (m.home_score !== null && m.away_score !== null) ? {home: m.home_score, away: m.away_score} : null
   }));
 
-  // Artilharia/assistências agora vêm da ficha técnica de cada jogo (lineup_entries),
-  // agregadas por jogador — não existe mais uma base de atletas separada.
-  const agg = {};
-  lineupRaw.forEach(row=>{
-    const name = row.player_name;
-    if(!agg[name]) agg[name] = { name, jogos: new Set(), gols: 0, assist: 0 };
-    agg[name].jogos.add(row.match_id);
-    agg[name].gols += row.gols || 0;
-    agg[name].assist += row.assistencias || 0;
-  });
-  SQUAD = Object.values(agg).map(p => ({
-    name: p.name,
-    jogos: p.jogos.size,
-    gols: p.gols,
-    assist: p.assist
-  }));
+  SQUAD = squad;
 }
 
 function rankTop5(list, key){

@@ -15,6 +15,29 @@ test.describe('home', () => {
     await expect(page.locator('#scorersList')).toContainText('Beltrano');
   });
 
+  test('ranking vem da view player_stats e não baixa todas as escalações', async ({ page }) => {
+    await mockSupabase(page);
+    const pedidos = [];
+    page.on('request', (r) => pedidos.push(r.url()));
+    await at(page, JOGO_1_ENCERRADA);
+    await page.goto('/index.html');
+
+    // 7 gols vêm da view (a escalação de teste só tem 2)
+    await expect(page.locator('#scorersList')).toContainText('7');
+    await expect(page.locator('#scorersList')).toContainText('Beltrano');
+    expect(pedidos.some((u) => u.includes('/rest/v1/player_stats'))).toBe(true);
+    expect(pedidos.some((u) => u.includes('/rest/v1/lineup_entries'))).toBe(false);
+  });
+
+  test('se a view não existir, o ranking cai para o cálculo pelas escalações', async ({ page }) => {
+    await mockSupabase(page, { statsView: false });
+    await at(page, JOGO_1_ENCERRADA);
+    await page.goto('/index.html');
+
+    await expect(page.locator('#scorersList')).toContainText('Beltrano');
+    await expect(page.locator('#scorersList')).toContainText('2'); // 2 gols na escalação de teste
+  });
+
   test('marcar jogo: monta a mensagem do WhatsApp com os dados preenchidos', async ({ page }) => {
     await mockSupabase(page);
     await page.addInitScript(() => { window.open = (u) => { window.__aberto = u; return null; }; });
