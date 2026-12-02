@@ -1,202 +1,98 @@
 /* Estilos específicos da página partida.html */
-  :root{
-    --preto:#15130F; --preto-2:#201C15; --ouro:#F2AE1E; --ouro-claro:#FFD65A;
-    --osso:#F7F1E1; --osso-2:#EFE6CE; --vermelho:#D93B3B; --verde:#4C9A5B; --cinza:#8B8578;
+.wrap{max-width:560px; margin:0 auto; padding:0 var(--s4) var(--s7);}
+
+.top-inner{flex-wrap:nowrap;}
+.top-inner a.back{font-size:14px; font-weight:500; text-decoration:none; color:var(--muted); display:inline-flex; align-items:center; min-height:44px; padding-right:var(--s2);}
+.top-inner a.back:hover{color:var(--ink);}
+.top-inner span.brand{margin-left:auto; font-size:14px; letter-spacing:1px; color:var(--ink);}
+.top-inner #accountLink{margin-left:var(--s2);}
+@media (max-width:420px){ .top-inner span.brand{display:none;} .top-inner #accountLink{margin-left:auto;} }
+
+/* ---------- FICHA ---------- */
+.summary-card{margin:var(--s5) 0; background:var(--surface); border:1px solid var(--line); border-radius:var(--r); overflow:hidden;}
+.summary-eyebrow{font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--accent-ink); padding:var(--s4) var(--s5) 0;}
+.summary-body{padding:var(--s3) var(--s5) var(--s5); text-align:center;}
+.summary-body .date{font-size:14px; color:var(--muted); margin-bottom:var(--s3);}
+.summary-body .matchup{display:flex; align-items:center; justify-content:center; gap:var(--s4); margin:var(--s4) 0;}
+.summary-body .team{flex:1; text-align:center; font-weight:600; font-size:16px; line-height:1.3; overflow-wrap:anywhere;}
+.summary-body .score{font-family:var(--font-display); font-size:48px; line-height:1; white-space:nowrap; display:block; font-variant-numeric:tabular-nums;}
+.summary-footer{margin-top:var(--s2);}
+.summary-footer .result-tag{font-size:13px; padding:4px 14px;}
+.summary-body .venue{font-size:13px; color:var(--muted); margin-top:var(--s4);}
+.share-wrap{margin-top:var(--s5); padding-top:var(--s4); border-top:1px solid var(--line);}
+#shareMsg{font-size:13px; color:var(--muted); margin-top:var(--s2); min-height:1.2em;}
+
+.loading, .empty-msg{text-align:center; color:var(--muted); font-size:14px; padding:var(--s6) var(--s3);}
+.error-msg{text-align:center; color:var(--loss); font-size:14px; padding:var(--s6) var(--s3);}
+
+/* ---------- ESCALAÇÃO ---------- */
+.group-label{font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--accent-ink); margin:var(--s5) 0 var(--s2);}
+#lineupArea .group-label:first-child{margin-top:var(--s2);}
+.player-row{display:flex; align-items:center; gap:var(--s4); padding:var(--s3) var(--s1); border-top:1px solid var(--line); min-height:60px;}
+.player-row .num{font-family:var(--font-display); font-size:20px; width:36px; flex-shrink:0; text-align:center; color:var(--muted); font-variant-numeric:tabular-nums;}
+.player-row .info{flex:1; min-width:0;}
+.player-row .name{font-weight:600; font-size:16px; display:flex; align-items:center; gap:var(--s2); flex-wrap:wrap; overflow-wrap:anywhere;}
+.player-row .pos{font-size:13px; color:var(--muted);}
+.player-row .badges{display:flex; gap:var(--s2); flex-wrap:wrap; margin-top:var(--s1);}
+.badge-chip{font-size:12px; font-weight:600; background:var(--surface-2); color:var(--ink); border-radius:var(--r-pill); padding:2px 10px; white-space:nowrap; display:inline-flex; align-items:center; gap:6px;}
+.badge-chip.yellow::before, .badge-chip.red::before{content:''; width:8px; height:11px; border-radius:2px; background:#F2AE1E;}
+.badge-chip.red::before{background:#D93B3B;}
+.badge-mvp{background:var(--gold); color:var(--on-gold);}
+
+/* ---------- NAVEGAÇÃO ENTRE JOGOS ---------- */
+.match-nav{display:flex; gap:var(--s3); margin-top:var(--s6);}
+.nav-btn{flex:1; display:flex; flex-direction:column; justify-content:center; min-height:64px; text-decoration:none; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:var(--s3) var(--s4); transition:border-color var(--t-fast);}
+a.nav-btn:hover{border-color:var(--ink);}
+.nav-btn.next{text-align:right;}
+.nav-btn .nav-label{font-size:12px; color:var(--muted); margin-bottom:2px;}
+.nav-btn .nav-opp{font-weight:600; font-size:14px; overflow-wrap:anywhere;}
+.nav-btn.disabled{opacity:.4; pointer-events:none;}
+
+/* ---------- CRAQUE DA PARTIDA (login + votação) ---------- */
+.vote-card{background:var(--surface); border:1px solid var(--line); border-radius:var(--r); padding:var(--s5); margin:var(--s5) 0;}
+.vote-card .vote-title{font-weight:700; font-size:18px; margin-bottom:var(--s1);}
+.vote-card .vote-sub{font-size:14px; color:var(--muted); margin-bottom:var(--s4);}
+.vote-card label{display:block; font-size:13px; font-weight:600; color:var(--muted); margin:var(--s3) 0 var(--s1);}
+.vote-card label:first-of-type{margin-top:0;}
+.vote-card input[type=text], .vote-card input[type=email], .vote-card input[type=password], .vote-card select{width:100%;}
+.vote-card .group-label{margin-top:var(--s5);}
+.vote-toggle{font-family:inherit; font-size:14px; color:var(--accent-ink); text-decoration:underline; cursor:pointer; margin-top:var(--s2); display:inline-block; background:none; border:0; padding:var(--s2) 0; min-height:44px;}
+
+.vote-candidate{display:flex; align-items:center; gap:var(--s3); background:var(--surface); border:1px solid var(--line); border-radius:var(--r-sm); padding:var(--s3) var(--s4); margin-bottom:var(--s2); cursor:pointer; min-height:48px; transition:border-color var(--t-fast), background var(--t-fast);}
+.vote-candidate:hover{border-color:var(--line-strong);}
+.vote-candidate.selected{border-color:var(--gold); background:var(--gold-soft);}
+.vote-candidate input{width:20px; height:20px; min-height:0; margin:0; accent-color:var(--gold);}
+.vote-candidate .vc-name{font-size:15px; font-weight:500; flex:1;}
+
+.vote-bar-row{margin-bottom:var(--s3);}
+.vote-bar-label{display:flex; justify-content:space-between; gap:var(--s3); font-size:14px; margin-bottom:var(--s1);}
+.vote-bar-track{background:var(--surface-2); border-radius:var(--r-pill); height:8px; overflow:hidden;}
+.vote-bar-fill{background:var(--gold); height:100%; border-radius:var(--r-pill);}
+
+.vote-msg, #voteMsg{font-size:14px; margin-top:var(--s2);}
+.vote-msg.ok, #voteMsg.ok{color:var(--win);}
+.vote-msg.err, #voteMsg.err{color:var(--loss);}
+.vote-closed-tag{display:inline-block; background:var(--surface-2); color:var(--muted); font-size:12px; font-weight:600; border-radius:var(--r-pill); padding:3px 12px; margin-bottom:var(--s3);}
+.muted-note{font-size:13px; color:var(--muted); margin:var(--s2) 0 0;}
+
+/* ---------- CRAQUE ELEITO ---------- */
+.champion-card{border:1px solid var(--gold); border-radius:var(--r); overflow:hidden; margin:var(--s5) 0 var(--s3); background:var(--gold-soft); text-align:center;}
+.champion-eyebrow{font-size:12px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--accent-ink); padding:var(--s4) var(--s4) 0;}
+.champion-body{padding:var(--s3) var(--s4) var(--s5);}
+.champion-name{font-family:var(--font-display); font-size:clamp(28px, 8vw, 40px); line-height:1.15; text-transform:uppercase; letter-spacing:.5px; overflow-wrap:anywhere; margin:var(--s2) 0 0; color:var(--ink);}
+.champion-number{font-family:var(--font-num); font-size:15px; color:var(--accent-ink); margin-top:var(--s1); font-weight:700;}
+.champion-votes{font-size:14px; color:var(--muted); margin-top:var(--s3);}
+
+/* ---------- Telas largas ---------- */
+@media (min-width:900px){
+  .top-inner{max-width:1040px; padding-left:var(--s6); padding-right:var(--s6);}
+  main.wrap{
+    max-width:1040px; padding:0 var(--s6) var(--s8);
+    display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); column-gap:56px; align-items:start;
   }
-
-  body{margin:0; background:var(--preto); color:var(--osso); font-family:'Work Sans', sans-serif; -webkit-font-smoothing:antialiased;}
-
-  .wrap{max-width:560px; margin:0 auto; padding:0 18px 50px;}
-
-  .top-inner{display:flex; align-items:center; gap:10px; padding:12px 18px; max-width:560px; margin:0 auto;}
-
-  .top-inner a.back{font-size:13px; text-decoration:none; color:var(--osso); opacity:.85; display:flex; align-items:center; gap:6px;}
-
-  .top-inner span.brand{margin-left:auto; font-size:13px; letter-spacing:1px; color:var(--ouro-claro);}
-
-  .summary-card{
-    margin:22px 0; border-radius:16px; overflow:hidden; box-shadow:0 10px 30px rgba(0,0,0,.35);
-  }
-
-  .summary-eyebrow{background:var(--ouro); color:var(--preto); font-size:11px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; padding:8px 18px;}
-
-  .summary-body{background:var(--osso); color:var(--preto); padding:20px;}
-
-  .summary-body .date{font-size:12.5px; color:#5c5646; margin-bottom:6px;}
-
-  .summary-body .matchup{display:flex; align-items:center; justify-content:center; gap:16px; margin:10px 0;}
-
-  .summary-body .team{flex:1; text-align:center; font-weight:700; font-size:15px; line-height:1.3;}
-
-  .summary-body .score{font-family:'Anton'; font-size:36px; white-space:nowrap;}
-
-  .result-tag{display:inline-block; margin-top:6px; font-size:11px; font-weight:800; border-radius:6px; padding:4px 10px;}
-
-  .summary-footer{text-align:center; margin-top:10px;}
-
-  .summary-body .venue{text-align:center; font-size:12px; color:#5c5646; margin-top:10px;}
-
-  .sec-head{margin:28px 0 14px;}
-
-  .sec-head h2{font-size:22px; margin:2px 0 0;}
-
-  .group-label{
-    font-size:11.5px; letter-spacing:1.5px; text-transform:uppercase; color:var(--cinza);
-    margin:18px 0 8px; display:flex; align-items:center; gap:8px;
-  }
-
-  .group-label::after{content:''; flex:1; height:1px; background:rgba(247,241,225,.15);}
-  /* dentro do cartão claro de votação o texto cinza ficava com pouco contraste */
-  .vote-card .group-label{color:#5c5646;}
-  .vote-card .group-label::after{background:rgba(21,19,15,.15);}
-
-  .player-row{
-    display:flex; align-items:center; gap:12px; background:var(--osso); color:var(--preto);
-    border-radius:12px; padding:11px 14px; margin-bottom:8px; box-shadow:0 4px 10px rgba(0,0,0,.18);
-  }
-
-  .player-row .num{
-    font-family:'Anton'; font-size:16px; background:var(--preto); color:var(--ouro-claro);
-    width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0;
-  }
-
-  .player-row .info{flex:1; min-width:0;}
-
-  .player-row .name{font-weight:700; font-size:14px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
-
-  .player-row .pos{font-size:11px; color:#5c5646;}
-
-  .player-row .badges{display:flex; gap:6px; flex-wrap:wrap; margin-top:3px;}
-
-  .badge-chip{font-size:11px; font-weight:700; background:var(--osso-2); border-radius:6px; padding:2px 7px; white-space:nowrap;}
-
-  .badge-mvp{background:var(--ouro); color:var(--preto);}
-
-  .loading, .empty-msg{text-align:center; color:var(--cinza); font-size:13.5px; padding:30px 10px;}
-
-  .error-msg{text-align:center; color:var(--vermelho); font-size:13.5px; padding:30px 10px;}
-
-  footer{text-align:center; padding:30px 0 20px; color:var(--cinza); font-size:12px;}
-
-  /* ---------- NAVEGAÇÃO ENTRE JOGOS ---------- */
-  .match-nav{display:flex; gap:10px; margin-top:26px;}
-
-  .nav-btn{
-    flex:1; display:flex; flex-direction:column; text-decoration:none; color:var(--osso);
-    background:var(--preto-2); border:1px solid rgba(242,174,30,.3); border-radius:12px;
-    padding:12px 14px; font-size:12.5px;
-  }
-
-  .nav-btn.next{text-align:right;}
-
-  .nav-btn .nav-label{font-size:10.5px; text-transform:uppercase; letter-spacing:1px; color:var(--cinza); margin-bottom:3px;}
-
-  .nav-btn .nav-opp{font-weight:700; font-size:13.5px;}
-
-  .nav-btn.disabled{opacity:.3; pointer-events:none;}
-
-  /* ---------- CRAQUE DA PARTIDA (login + votação) ---------- */
-  .vote-card{background:var(--osso); color:var(--preto); border-radius:16px; padding:18px; margin:22px 0; box-shadow:0 10px 24px rgba(0,0,0,.3);}
-
-  .vote-card .vote-title{font-weight:800; font-size:15px; margin-bottom:4px; display:flex; align-items:center; gap:6px;}
-
-  .vote-card .vote-sub{font-size:12px; color:#5c5646; margin-bottom:14px;}
-
-  .vote-card label{display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; color:#5c5646; margin:10px 0 4px;}
-
-  .vote-card label:first-of-type{margin-top:0;}
-
-  .vote-card input[type=text], .vote-card input[type=email], .vote-card input[type=password], .vote-card select{
-    width:100%; padding:9px 10px; border-radius:8px; border:1.5px solid #ddd2ae; font-family:'Work Sans'; font-size:14px; background:#fff; color:var(--preto);
-  }
-
-  .vote-card input:focus, .vote-card select:focus{outline:2px solid var(--ouro); border-color:var(--ouro);}
-
-  .vote-toggle{font-family:inherit; font-size:12.5px; color:#8A5A00; text-decoration:underline; cursor:pointer; margin-top:10px; display:inline-block; background:none; border:0; padding:4px 0;}
-
-  .vote-candidate{
-    display:flex; align-items:center; gap:10px; background:#fff; border:1.5px solid #eee2c0; border-radius:10px;
-    padding:9px 12px; margin-bottom:7px; cursor:pointer;
-  }
-
-  .vote-candidate.selected{border-color:var(--ouro); background:#fff8e6;}
-
-  .vote-candidate input{width:auto; margin:0;}
-
-  .vote-candidate .vc-name{font-size:13.5px; font-weight:600; flex:1;}
-
-  .vote-bar-row{margin-bottom:8px;}
-
-  .vote-bar-label{display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:3px;}
-
-  .vote-bar-track{background:#eee2c0; border-radius:6px; height:8px; overflow:hidden;}
-
-  .vote-bar-fill{background:var(--ouro); height:100%;}
-
-  .vote-msg{font-size:12.5px; margin-top:8px;}
-
-  .vote-msg.ok{color:var(--verde);}
-
-  .vote-msg.err{color:var(--vermelho);}
-
-  .vote-closed-tag{display:inline-block; background:var(--osso-2); color:#5c5646; font-size:11px; font-weight:700; border-radius:6px; padding:4px 9px; margin-bottom:10px;}
-
-  /* ---------- CARD DO CRAQUE ELEITO ---------- */
-  .champion-card{
-    border-radius:18px; overflow:hidden; margin:22px 0 14px;
-    box-shadow:0 12px 32px rgba(242,174,30,.28);
-    border:2px solid var(--ouro);
-  }
-
-  .champion-eyebrow{
-    background:var(--ouro); color:var(--preto); text-align:center;
-    font-family:'Anton', sans-serif; letter-spacing:1.5px; text-transform:uppercase;
-    font-size:14px; line-height:1.35; padding:9px 14px;
-  }
-
-  .champion-body{
-    background:linear-gradient(180deg, #241f16 0%, var(--preto) 100%);
-    padding:22px 18px 24px; text-align:center;
-  }
-
-  .champion-trophy{font-size:44px; line-height:1.25; margin-bottom:10px;}
-
-  .champion-name{
-    font-family:'Anton', sans-serif;
-    font-size:clamp(24px, 7.5vw, 34px);
-    line-height:1.3;
-    color:var(--ouro-claro); text-transform:uppercase; letter-spacing:.5px;
-    overflow-wrap:break-word; word-break:break-word; hyphens:auto;
-    margin:0;
-  }
-
-  .champion-number{
-    font-family:'Space Mono', monospace; font-size:15px; color:var(--ouro);
-    margin-top:6px; line-height:1.4; font-weight:700;
-  }
-
-  .champion-votes{
-    font-size:12.5px; color:var(--cinza); margin-top:10px;
-  }
-
-  .btn{display:inline-flex; align-items:center; gap:6px; border:none; cursor:pointer; font-weight:700; font-size:13.5px; padding:10px 16px; border-radius:999px;}
-
-  .btn-outline{background:transparent; border:1.5px solid #ddd2ae; color:var(--preto);}
-
-  .row-actions{display:flex; gap:8px;}
-
-  /* ---------- Telas largas (computador): ficha e votação à esquerda, escalação à direita. O celular não muda. ---------- */
-  @media (min-width:900px){
-    .top-inner{max-width:1040px; padding-left:32px; padding-right:32px;}
-    main.wrap{
-      max-width:1040px; padding:0 32px 60px;
-      display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); column-gap:40px; align-items:start;
-    }
-    #summaryArea{grid-column:1; grid-row:1;}
-    #voteArea{grid-column:1; grid-row:2;}
-    #lineupArea{grid-column:2; grid-row:1 / span 2; padding-top:4px;}
-    /* no grid as margens não se somam/juntam como na coluna única: tira a duplicada */
-    #summaryArea .summary-card{margin-bottom:0;}
-    #matchNav{grid-column:1 / -1; grid-row:3;}
-  }
-
+  #summaryArea{grid-column:1; grid-row:1;}
+  #voteArea{grid-column:1; grid-row:2;}
+  #lineupArea{grid-column:2; grid-row:1 / span 2; padding-top:var(--s2);}
+  #summaryArea .summary-card{margin-bottom:0;}
+  #matchNav{grid-column:1 / -1; grid-row:3;}
+}

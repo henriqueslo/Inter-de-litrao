@@ -47,9 +47,9 @@ function renderAccountLink(){
   const link = document.getElementById('accountLink');
   if(!link) return;
   if(playerToken && playerUser){
-    link.textContent = playerRoster ? '👤 ' + playerRoster.name.split(' ')[0] : '👤 Minha conta';
+    link.textContent = playerRoster ? playerRoster.name.split(' ')[0] : 'Minha conta';
   } else {
-    link.textContent = '👤 Entrar';
+    link.textContent = 'Entrar';
   }
 }
 
@@ -81,6 +81,9 @@ function closeAccountModal(){
   if(modalOpener && typeof modalOpener.focus === 'function') modalOpener.focus();
   modalOpener = null;
 }
+
+/* link da conta no cabeçalho: abre o modal (sem onclick inline no HTML) */
+document.getElementById('accountLink')?.addEventListener('click', e => { e.preventDefault(); openAccountModal(); });
 
 document.addEventListener('keydown', function(e){
   if(!isAccountModalOpen()) return;
@@ -142,7 +145,7 @@ async function renderAccountModalLoggedIn(){
     return;
   }
   document.getElementById('accountModalBody').innerHTML = `
-    <div class="modal-title" id="accountModalTitle">Olá, ${esc(playerRoster.name)}! 👋</div>
+    <div class="modal-title" id="accountModalTitle">Olá, ${esc(playerRoster.name)}!</div>
     <div class="modal-sub">${esc(playerUser.email)}</div>
     <div class="modal-sub">Sua conta está pronta pra votar no craque de cada partida.</div>
     <div class="row-actions"><button class="btn btn-outline" onclick="modalLogout()">Sair da conta</button></div>

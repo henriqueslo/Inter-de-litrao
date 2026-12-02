@@ -19,14 +19,14 @@ function fmtDate(dateStr){
 
 function playerRowHtml(p){
   const badges = [];
-  if(p.gols > 0) badges.push(`<span class="badge-chip">⚽ ${p.gols}</span>`);
-  if(p.assistencias > 0) badges.push(`<span class="badge-chip">🅰️ ${p.assistencias}</span>`);
-  if(p.amarelo > 0) badges.push(`<span class="badge-chip">🟨 ${p.amarelo}</span>`);
-  if(p.vermelho > 0) badges.push(`<span class="badge-chip">🟥 ${p.vermelho}</span>`);
+  if(p.gols > 0) badges.push(`<span class="badge-chip">${p.gols} gol${p.gols===1?'':'s'}</span>`);
+  if(p.assistencias > 0) badges.push(`<span class="badge-chip">${p.assistencias} assist.</span>`);
+  if(p.amarelo > 0) badges.push(`<span class="badge-chip yellow">${p.amarelo} amarelo${p.amarelo===1?'':'s'}</span>`);
+  if(p.vermelho > 0) badges.push(`<span class="badge-chip red">${p.vermelho} vermelho${p.vermelho===1?'':'s'}</span>`);
   return `<div class="player-row">
     <div class="num">${p.shirt_number ?? '-'}</div>
     <div class="info">
-      <div class="name">${esc(p.player_name)} ${p.mvp ? '<span class="badge-chip badge-mvp">★ MVP</span>' : ''}</div>
+      <div class="name">${esc(p.player_name)} ${p.mvp ? '<span class="badge-chip badge-mvp">MVP</span>' : ''}</div>
       <div class="pos">${esc(p.position || '')}</div>
       ${badges.length ? `<div class="badges">${badges.join('')}</div>` : ''}
     </div>
@@ -96,26 +96,26 @@ async function renderVoteArea(match, lineup, matchId){
     : (!open && winners.length ? winners.map(w => w.p.player_name) : []);
 
   const tallyHtml = () => {
-    if(totalVotes === 0) return '<p style="font-size:12.5px;color:#5c5646;">Ainda sem votos nesse jogo.</p>';
+    if(totalVotes === 0) return '<p class="muted-note">Ainda sem votos nesse jogo.</p>';
     const rest = ranked.filter(r => r.pos > 3).length;
     return top3.map(({p,n,pos}) => {
         const pct = totalVotes ? Math.round((n/totalVotes)*100) : 0;
-        const medal = pos === 1 ? '🥇' : (pos === 2 ? '🥈' : '🥉');
+        const medal = `${pos}º`;
         return `<div class="vote-bar-row">
-          <div class="vote-bar-label"><span>${medal} ${esc(p.player_name)}</span><span>${n} voto${n===1?'':'s'} (${pct}%)</span></div>
+          <div class="vote-bar-label"><span><b>${medal}</b> ${esc(p.player_name)}</span><span>${n} voto${n===1?'':'s'} (${pct}%)</span></div>
           <div class="vote-bar-track"><div class="vote-bar-fill" style="width:${pct}%;"></div></div>
         </div>`;
       }).join('')
-      + (rest > 0 ? `<p style="font-size:11.5px;color:#5c5646;text-align:center;margin-top:8px;">+ ${rest} jogador${rest===1?'':'es'} com votos</p>` : '');
+      + (rest > 0 ? `<p class="muted-note">+ ${rest} jogador${rest===1?'':'es'} com votos</p>` : '');
   };
 
   if(!open){
     // VOTAÇÃO ENCERRADA — card do craque eleito + top 3
     if(totalVotes === 0){
       el.innerHTML = `<div class="vote-card">
-        <div class="vote-title">🏆 Craque da Partida</div>
+        <div class="vote-title">Craque da Partida</div>
         <span class="vote-closed-tag">Votação encerrada</span>
-        <p style="font-size:12.5px;color:#5c5646;">Ninguém votou nesse jogo.</p>
+        <p class="muted-note">Ninguém votou nesse jogo.</p>
       </div>`;
       return;
     }
@@ -129,9 +129,8 @@ async function renderVoteArea(match, lineup, matchId){
 
     el.innerHTML = `
       <div class="champion-card">
-        <div class="champion-eyebrow">🏆 Craque da Partida ${empate ? '(empate!)' : ''}</div>
+        <div class="champion-eyebrow">Craque da Partida ${empate ? '(empate!)' : ''}</div>
         <div class="champion-body">
-          <div class="champion-trophy">🏅</div>
           <div class="champion-name">${nomes}</div>
           ${!empate && numeros ? `<div class="champion-number">${numeros}</div>` : ''}
           <div class="champion-votes">${votosVencedor} voto${votosVencedor===1?'':'s'} · ${pctVencedor}% do elenco</div>
@@ -142,7 +141,7 @@ async function renderVoteArea(match, lineup, matchId){
         <div class="vote-title">Pódio da votação</div>
         <div class="vote-sub">${totalVotes} voto${totalVotes===1?'':'s'} no total · votação encerrada</div>
         ${tallyHtml()}
-        ${outros.length === 0 ? '<p style="font-size:12px;color:#5c5646;margin-top:6px;">Ninguém mais recebeu votos.</p>' : ''}
+        ${outros.length === 0 ? '<p class="muted-note">Ninguém mais recebeu votos.</p>' : ''}
       </div>`;
     return;
   }
@@ -150,7 +149,7 @@ async function renderVoteArea(match, lineup, matchId){
   // votação aberta
   if(!playerToken || !playerUser){
     el.innerHTML = `<div class="vote-card">
-      <div class="vote-title">🏆 Craque da Partida</div>
+      <div class="vote-title">Craque da Partida</div>
       <div class="vote-sub">Votação aberta até o meio-dia do dia seguinte ao jogo. Só o elenco vota — faça login com sua conta.</div>
       <div id="authForms">${loginFormHtml()}</div>
     </div>`;
@@ -159,7 +158,7 @@ async function renderVoteArea(match, lineup, matchId){
 
   if(!playerRoster){
     el.innerHTML = `<div class="vote-card">
-      <div class="vote-title">🏆 Craque da Partida</div>
+      <div class="vote-title">Craque da Partida</div>
       <div class="vote-sub">Sua conta ainda não está vinculada a um atleta do elenco. Escolha seu nome pra liberar o voto:</div>
       <div id="claimArea">${await claimFormHtml()}</div>
       <div id="voteMsg" role="status" aria-live="polite"></div>
@@ -179,7 +178,7 @@ async function renderVoteArea(match, lineup, matchId){
     </label>`).join('');
 
   el.innerHTML = `<div class="vote-card">
-    <div class="vote-title">🏆 Craque da Partida</div>
+    <div class="vote-title">Craque da Partida</div>
     <div class="vote-sub">Votando como <b>${esc(playerRoster.name)}</b> · aberto até meio-dia do dia seguinte ao jogo</div>
     <div role="radiogroup" aria-label="Escolha o craque da partida">${candidatesHtml}</div>
     <div class="row-actions" style="margin-top:10px;">
@@ -323,7 +322,7 @@ async function submitVote(matchId){
       });
     }
     if(!res.ok){ msgEl.textContent = 'Erro ao votar. A votação desse jogo pode já ter encerrado.'; msgEl.className='vote-msg err'; return; }
-    msgEl.textContent = 'Voto registrado! 🎉'; msgEl.className='vote-msg ok';
+    msgEl.textContent = 'Voto registrado!'; msgEl.className='vote-msg ok';
     setTimeout(()=>location.reload(), 900);
   }catch(e){
     msgEl.textContent = 'Erro de conexão.'; msgEl.className='vote-msg err';
@@ -577,7 +576,7 @@ async function init(){
           </div>
           <div class="summary-footer">${resultTagHtml(m.home_score, m.away_score)}</div>
           <div class="venue">A.A. Anhangüera · Rua dos Italianos, 1261 – Bom Retiro</div>
-          ${m.home_score !== null ? '<div style="text-align:center; margin-top:14px;"><button class="btn btn-ouro" onclick="shareResultCard()">📤 Compartilhar resultado</button><div id="shareMsg" role="status" aria-live="polite" style="font-size:12px; color:#5c5646; margin-top:6px;"></div></div>' : ''}
+          ${m.home_score !== null ? '<div class="share-wrap"><button class="btn btn-ouro" onclick="shareResultCard()">Compartilhar resultado</button><div id="shareMsg" role="status" aria-live="polite"></div></div>' : ''}
         </div>
       </div>
     `;

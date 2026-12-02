@@ -4,8 +4,11 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://crrjrzetvkvnjvlrvtdp.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#FAF8F3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121110" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Inter de Litrão — agenda de jogos, resultados, artilharia e marcação de partidas. Quartas-feiras, 21h, A.A. Anhangüera.">
-<meta property="og:title" content="Inter de Litrão ⚽🍺">
+<meta property="og:title" content="Inter de Litrão">
 <meta property="og:description" content="Agenda, resultados e artilharia do time. Quer marcar um jogo contra a gente? É por aqui.">
 <meta property="og:image" content="https://www.interdelitrao.com.br/assets/logo.jpg">
 <meta property="og:url" content="https://www.interdelitrao.com.br/">
@@ -16,6 +19,7 @@
 <link rel="preload" href="assets/fonts/work-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/index.css">
 </head>
@@ -25,14 +29,15 @@
 
 <header class="top">
   <div class="top-inner">
-    <img src="assets/logo-240.webp" width="240" height="240" alt="Escudo Inter de Litrão">
+    <a class="brand display" href="#conteudo"><img src="assets/logo-240.webp" width="32" height="32" alt=""><span>Inter de Litrão</span></a>
     <nav aria-label="Principal">
-      <a href="#marcar">Marcar jogo</a>
       <a href="#agenda">Agenda</a>
       <a href="#resultados">Resultados</a>
+      <a href="#numeros">Números</a>
       <a href="#artilharia">Artilharia</a>
-      <a href="#" id="accountLink" aria-haspopup="dialog" onclick="openAccountModal(); return false;">Entrar</a>
+      <a href="#marcar">Marcar jogo</a>
     </nav>
+    <a href="#" id="accountLink" aria-haspopup="dialog" data-action="open-account">Entrar</a>
   </div>
 </header>
 
@@ -50,11 +55,10 @@
       <img src="assets/logo-240.webp" width="240" height="240" alt="Escudo Inter de Litrão">
     </div>
     <h1 class="display">Inter de Litrão</h1>
-    <div class="stars">★ ★ ★</div>
-    <div class="motto">Jogar como bebemos</div>
+    <p class="motto">Jogar como bebemos</p>
   </div>
 
-  <div class="next-ticket" id="nextMatchCard"></div>
+  <div class="next-match" id="nextMatchCard"></div>
 
   <div class="cta-row">
     <a href="#marcar" class="btn btn-ouro">Marcar jogo</a>
@@ -79,18 +83,18 @@
         </div>
 
         <label for="teamName">Nome do seu time</label>
-        <input type="text" id="teamName" maxlength="60" placeholder="Ex: FC Sextou" required>
+        <input type="text" id="teamName" maxlength="60" placeholder="Ex: FC Sextou" autocomplete="organization" enterkeyhint="next" required>
 
         <label for="contactName">Seu nome</label>
-        <input type="text" id="contactName" maxlength="60" placeholder="Quem está marcando" required>
+        <input type="text" id="contactName" maxlength="60" placeholder="Quem está marcando" autocomplete="name" enterkeyhint="next" required>
 
         <label for="kitColor">Cor do uniforme do seu time</label>
-        <input type="text" id="kitColor" maxlength="60" placeholder="Ex: branco, amarelo, listrado azul e branco" required>
+        <input type="text" id="kitColor" maxlength="60" placeholder="Ex: branco, amarelo, listrado azul e branco" autocomplete="off" enterkeyhint="send" required>
 
         <div class="submit-row">
           <button type="submit" class="btn btn-whats" id="sendBtn">Confirmar pelo WhatsApp →</button>
         </div>
-        <div class="confirm-msg" id="confirmMsg">Prontinho! Abrimos o WhatsApp com sua mensagem — é só enviar para confirmar. 🍺⚽</div>
+        <div class="confirm-msg" id="confirmMsg">Prontinho! Abrimos o WhatsApp com sua mensagem — é só enviar para confirmar.</div>
       </form>
 
       <div class="kit-block">
@@ -101,7 +105,7 @@
         </div>
       </div>
 
-      <div class="booking-note fee-note">💰 Cobramos uma taxa de <b>R$ 120,00</b> para custear a arbitragem da partida.</div>
+      <div class="booking-note fee-note">Cobramos uma taxa de <b>R$ 120,00</b> para custear a arbitragem da partida.</div>
       <div class="booking-note">Jogos às quartas, 21h, na A.A. Anhangüera (Rua dos Italianos, 1261 – Bom Retiro). Tem vestiário para o time visitante.</div>
     </div>
   </section>
@@ -144,12 +148,12 @@
     </div>
 
     <div class="rank-block">
-      <div class="rank-title">⚽ Artilheiros</div>
+      <h3 class="rank-title">Artilheiros</h3>
       <div id="scorersList"></div>
     </div>
 
     <div class="rank-block">
-      <div class="rank-title">👟 Garçons (assistências)</div>
+      <h3 class="rank-title">Garçons (assistências)</h3>
       <div id="assistsList"></div>
     </div>
 
@@ -176,8 +180,8 @@
 
 <footer>
   <div class="wrap">
-    <div class="display" style="color:var(--ouro); font-size:14px; letter-spacing:2px;">Inter de Litrão</div>
-    <div style="margin-top:4px;">🟡⚫ Jogar como bebemos ⚫🟡</div>
+    <div class="display">Inter de Litrão</div>
+    <div>Jogar como bebemos</div>
   </div>
 </footer>
 

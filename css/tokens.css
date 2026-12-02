@@ -1,0 +1,72 @@
+/* Tokens de design do site público (home e partida).
+   Tema claro por padrão; segue o tema escuro do sistema automaticamente.
+   Use sempre estes nomes semânticos nos componentes, nunca cores soltas. */
+:root{
+  color-scheme: light dark;
+
+  /* superfícies e texto */
+  --bg:        #FAF8F3;
+  --surface:   #FFFFFF;
+  --surface-2: #F3EFE4;
+  --ink:       #15130F;
+  --muted:     #5F5A4E;
+  --line:      #E6E0D0;
+  --line-strong:#CFC7B1;
+
+  /* marca: o ouro é preenchimento; para texto sobre claro use --accent-ink */
+  --gold:       #F2AE1E;
+  --gold-soft:  #FFF4D6;
+  --on-gold:    #15130F;
+  --accent-ink: #7A5200;
+
+  /* semânticas (sempre acompanhadas de texto/ícone, nunca só cor) */
+  --win:  #1B6E36;   --win-bg:  #E4F3E8;
+  --loss: #B3261E;   --loss-bg: #FBE7E5;
+  --draw: #5F5A4E;   --draw-bg: #ECE8DB;
+  --live: #C42B2B;
+
+  --header-bg: rgba(250,248,243,.86);
+  --overlay:   rgba(21,19,15,.55);
+  --focus:     #15130F;
+  --focus-ring:#F2AE1E;
+
+  /* tipografia */
+  --font-display: 'Anton', 'Work Sans', sans-serif;
+  --font-body:    'Work Sans', system-ui, sans-serif;
+  --font-num:     'Space Mono', ui-monospace, monospace;
+
+  /* escala de espaço (4/8) e raios */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:72px;
+  --r-sm:8px; --r:14px; --r-pill:999px;
+
+  /* movimento */
+  --ease: cubic-bezier(.2,.7,.2,1);
+  --t-fast:.15s; --t:.25s;
+
+  /* camadas */
+  --z-header:50; --z-modal:200; --z-skip:300;
+}
+
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:        #121110;
+    --surface:   #1B1A17;
+    --surface-2: #24221E;
+    --ink:       #F5F1E6;
+    --muted:     #AAA495;
+    --line:      #2D2B26;
+    --line-strong:#423F37;
+
+    --gold-soft:  #2A2210;
+    --accent-ink: #FFD65A;
+
+    --win:  #6CCB88;   --win-bg:  #14281B;
+    --loss: #FF8A80;   --loss-bg: #331A18;
+    --draw: #AAA495;   --draw-bg: #26241F;
+    --live: #FF6B6B;
+
+    --header-bg: rgba(18,17,16,.86);
+    --overlay:   rgba(0,0,0,.7);
+    --focus:     #FFFFFF;
+  }
+}
