@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://crrjrzetvkvnjvlrvtdp.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://crrjrzetvkvnjvlrvtdp.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="description" content="Inter de Litrão — agenda de jogos, resultados, artilharia e marcação de partidas. Quartas-feiras, 21h, A.A. Anhangüera.">
 <meta property="og:title" content="Inter de Litrão ⚽🍺">
@@ -12,9 +12,9 @@
 <meta property="og:type" content="website">
 <link rel="icon" type="image/png" href="assets/favicon.png">
 <title>Inter de Litrão — Agenda &amp; Resultados</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Work+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/work-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/index.css">
@@ -25,7 +25,7 @@
 
 <header class="top">
   <div class="top-inner">
-    <img src="assets/logo.jpg" alt="Escudo Inter de Litrão">
+    <img src="assets/logo-240.webp" width="240" height="240" alt="Escudo Inter de Litrão">
     <nav aria-label="Principal">
       <a href="#marcar">Marcar jogo</a>
       <a href="#agenda">Agenda</a>
@@ -47,7 +47,7 @@
 <div class="hero">
   <div class="wrap">
     <div class="crest">
-      <img src="assets/logo.jpg" alt="Escudo Inter de Litrão">
+      <img src="assets/logo-240.webp" width="240" height="240" alt="Escudo Inter de Litrão">
     </div>
     <h1 class="display">Inter de Litrão</h1>
     <div class="stars">★ ★ ★</div>
@@ -96,8 +96,8 @@
       <div class="kit-block">
         <div class="kit-title">Nós jogamos com esses:</div>
         <div class="kit-gallery" id="kitGallery">
-          <img src="assets/uniforme-amarelo.jpg" alt="Uniforme amarelo Inter de Litrão" loading="lazy">
-          <img src="assets/uniforme-preto.jpg" alt="Uniforme preto Inter de Litrão" loading="lazy">
+          <img src="assets/uniforme-amarelo.webp" width="288" height="384" alt="Uniforme amarelo Inter de Litrão" loading="lazy">
+          <img src="assets/uniforme-preto.webp" width="288" height="384" alt="Uniforme preto Inter de Litrão" loading="lazy">
         </div>
       </div>
 

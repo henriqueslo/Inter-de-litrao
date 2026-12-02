@@ -62,8 +62,6 @@ async function mockSupabase(page, { loggedIn = false, linked = true, fail = fals
     if (url.includes('mvp_votes')) return json(route, []);
     return json(route, []);
   });
-  // fontes do Google: resposta vazia, para o teste não depender de internet
-  await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   return { calls };
 }
 
@@ -73,10 +71,7 @@ const test = base.extend({
     const problems = [];
     page.on('pageerror', (e) => problems.push('erro de JS: ' + e.message));
     page.on('console', (m) => {
-      const txt = m.text();
-      // o axe lê a folha de estilo do Google Fonts via fetch para auditar; só ele faz isso (a página só a carrega)
-      if (/Connecting to 'https:\/\/fonts\.googleapis\.com/.test(txt)) return;
-      if (m.type() === 'error' && /Content Security Policy|Refused to/.test(txt)) problems.push('CSP: ' + txt);
+      if (m.type() === 'error' && /Content Security Policy|Refused to/.test(m.text())) problems.push('CSP: ' + m.text());
     });
     await use(problems);
     expect(problems, 'erros no navegador').toEqual([]);
