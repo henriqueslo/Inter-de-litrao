@@ -18,6 +18,12 @@ Site estático (HTML, CSS e JavaScript puros, sem build). O banco de dados e o l
 | `admin-elenco.html` | Admin: elenco e unificação de nomes |
 | `supabase/` | Scripts SQL do banco (veja abaixo) |
 
+## Design
+
+- `css/tokens.css` concentra cores, espaçamentos, raios e movimento (tema claro, com tema escuro automático). Use sempre esses nomes (`--ink`, `--surface`, `--gold`...) e nunca cores soltas.
+- `css/site.css` tem os componentes compartilhados (cabeçalho, botões, modal, campos); `index.css` e `partida.css` só o que é de cada página. O admin mantém o visual próprio.
+- A análise de arquitetura e o roteiro de melhorias estão em `docs/ANALISE-ARQUITETURA.md`.
+
 ## Fontes e imagens
 
 - As fontes (Anton, Work Sans, Space Mono) são hospedadas aqui em `assets/fonts/` (licença OFL em `assets/fonts/LICENSES.txt`) e carregadas por `css/fonts.css`. **Não use Google Fonts** nem outro serviço externo: a política de segurança (CSP) bloqueia e a esteira falha.
