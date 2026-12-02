@@ -18,6 +18,11 @@ Site estático (HTML, CSS e JavaScript puros, sem build). O banco de dados e o l
 | `admin-elenco.html` | Admin: elenco e unificação de nomes |
 | `supabase/` | Scripts SQL do banco (veja abaixo) |
 
+## Fontes e imagens
+
+- As fontes (Anton, Work Sans, Space Mono) são hospedadas aqui em `assets/fonts/` (licença OFL em `assets/fonts/LICENSES.txt`) e carregadas por `css/fonts.css`. **Não use Google Fonts** nem outro serviço externo: a política de segurança (CSP) bloqueia e a esteira falha.
+- Imagens da página são WebP já no tamanho de uso (`assets/*.webp`). `assets/logo.jpg` fica só para a pré-visualização ao compartilhar o link (og:image) e para a arte de compartilhamento do resultado.
+
 ## Segurança
 
 - A chave `sb_publishable_...` nas páginas é pública por desenho. **A proteção real está no RLS do Supabase.**

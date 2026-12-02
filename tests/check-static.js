@@ -3,6 +3,7 @@
 //  2) toda página tem a política de segurança (CSP)
 //  3) páginas de admin têm noindex
 //  4) nenhuma chave secreta (service_role) no repositório
+//  5) nenhuma fonte/estilo/script carregado de terceiros (Google Fonts etc.)
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -35,6 +36,10 @@ for (const f of files) {
     [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach((m, i) => syntax(m[1], `${rel} (script inline ${i + 1})`));
     if (!/http-equiv="Content-Security-Policy"/.test(html)) fail(`${rel}: falta a política de segurança (CSP)`);
     if (/^admin/.test(path.basename(f)) && !/name="robots"[^>]*noindex/.test(html)) fail(`${rel}: falta noindex`);
+  }
+  if (/\.(html|css|js)$/.test(f) && !rel.startsWith('assets')) {
+    const txt = fs.readFileSync(f, 'utf8');
+    if (/fonts\.(googleapis|gstatic)\.com/.test(txt)) fail(`${rel}: usa fonte de terceiros (Google Fonts); as fontes são hospedadas em assets/fonts`);
   }
   if (/\.(html|js|sql|md|json)$/.test(f) && !rel.startsWith('package-lock')) {
     const txt = fs.readFileSync(f, 'utf8');
