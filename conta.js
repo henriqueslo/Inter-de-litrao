@@ -12,6 +12,12 @@ function esc(s){
     .replaceAll('"','&quot;').replaceAll("'",'&#39;');
 }
 
+/* Lê JSON de uma resposta do Supabase; lança erro se não for 2xx */
+async function okJson(res){
+  if(!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+
 let playerToken = null;
 try{ playerToken = sessionStorage.getItem('ilb_player_token'); }catch(e){}
 let playerUser = null;

@@ -2,6 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://crrjrzetvkvnjvlrvtdp.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Inter de Litrão — Admin · Elenco</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -124,6 +126,19 @@
 </div>
 
 <script>
+/* Lê JSON de uma resposta do Supabase; lança erro se não for 2xx */
+async function okJson(res){
+  if(!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+
+/* Escape de HTML para qualquer dado vindo do banco */
+function esc(s){
+  return String(s ?? '')
+    .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+    .replaceAll('"','&quot;').replaceAll("'",'&#39;');
+}
+
 const SUPABASE_URL = 'https://crrjrzetvkvnjvlrvtdp.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_bFGO4xUX3YYu4RZGJjgDAg_FHZaReYe';
 
@@ -174,7 +189,7 @@ async function verifyIsAdmin(){
   try{
     const res = await fetch(`${SUPABASE_URL}/rest/v1/admins?select=user_id`, { headers: authHeaders() });
     if(!res.ok) return false;
-    const rows = await res.json();
+    const rows = await okJson(res);
     return rows.length > 0; // RLS: usuario so ve a propria linha, se existir
   }catch(e){ return false; }
 }
@@ -202,7 +217,7 @@ async function loadLineupNames(){
   try{
     const res = await fetch(`${SUPABASE_URL}/rest/v1/lineup_entries?select=match_id,player_name,gols,assistencias`, { headers: authHeaders() });
     if(res.status === 401){ doLogout(); return; }
-    const rows = await res.json();
+    const rows = await okJson(res);
 
     const agg = {};
     rows.forEach(r=>{
@@ -238,13 +253,13 @@ function renderNamesList(){
        </p>`
     : '';
 
-  const opcoes = ROSTER_CACHE.map(r => `<option value="${(r.name||'').replace(/"/g,'&quot;')}">${r.name}</option>`).join('');
+  const opcoes = ROSTER_CACHE.map(r => `<option value="${esc(r.name||'')}">${esc(r.name)}</option>`).join('');
 
   el.innerHTML = aviso + NAMES_CACHE.map((n, i) => `
     <div class="player-item" id="name-${i}">
       <div class="info">
         <div style="font-weight:700; font-size:14px;">
-          ${n.name}
+          ${esc(n.name)}
           ${n.noElenco ? '<span class="link-tag linked" style="margin-left:6px;">no elenco</span>'
                        : '<span class="link-tag" style="margin-left:6px; background:#fdece9; color:#7a1f1f;">fora do elenco</span>'}
         </div>
@@ -298,7 +313,7 @@ async function loadRoster(){
   try{
     const res = await fetch(`${SUPABASE_URL}/rest/v1/roster?select=*&order=name.asc`, { headers: authHeaders() });
     if(res.status === 401){ doLogout(); return; }
-    ROSTER_CACHE = await res.json();
+    ROSTER_CACHE = await okJson(res);
     renderRoster();
     // se a seção de nomes já foi carregada, revalida as marcações "no elenco / fora"
     if(NAMES_CACHE.length) loadLineupNames();
@@ -323,12 +338,12 @@ function playerItemHtml(p){
   const vinculado = !!p.user_id;
   return `<div class="player-item" id="player-${p.id}">
     <div class="info">
-      <input type="text" id="pname-${p.id}" value="${(p.name||'').replace(/"/g,'&quot;')}">
-      <input type="text" id="ppos-${p.id}" value="${(p.position||'').replace(/"/g,'&quot;')}" placeholder="Posição">
+      <input type="text" id="pname-${p.id}" value="${esc(p.name||'')}">
+      <input type="text" id="ppos-${p.id}" value="${esc(p.position||'')}" placeholder="Posição">
       <div class="row-actions" style="margin-top:8px;">
         <button class="btn btn-ouro btn-sm" onclick="savePlayer(${p.id})">Salvar</button>
         <button class="btn btn-vermelho btn-sm" onclick="deletePlayer(${p.id})">Remover</button>
-        ${p.status ? `<span class="status-tag">${p.status}</span>` : ''}
+        ${p.status ? `<span class="status-tag">${esc(p.status)}</span>` : ''}
       </div>
       <div class="link-row">
         ${vinculado
