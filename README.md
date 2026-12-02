@@ -32,8 +32,21 @@ Rodar no SQL Editor do Supabase.
 - `auditoria.sql`: consultas de leitura para conferir RLS, permissões e funções.
 - `endurecimento.sql`: remove permissões não usadas e exige login em `claim_roster`.
 - `janela-votacao.sql`: votação fecha às 12h (Brasília) do dia seguinte ao jogo.
+- `fase3-player-stats.sql`: view `player_stats` (ranking calculado no banco).
+- `fase3b-roster-id.sql`: liga as escalações ao elenco por id (`roster_id`) e cria a função de vínculo. **Rode antes de publicar o código que a usa.**
 
 ## Como alterar o site
 
 Edite os arquivos, abra um Pull Request e faça o merge no `main`. O GitHub Pages publica sozinho.
 Antes de aprovar, abra as 4 páginas e teste: login, voto e edição no admin.
+
+## Testes
+
+```bash
+npm install
+npx playwright install chromium
+npm test                 # verificações estáticas + testes de navegador (Supabase simulado)
+PGHOST=localhost PGUSER=postgres tests/db/run.sh   # testes do SQL, precisa de um Postgres local
+```
+
+A esteira (`.github/workflows/ci.yml`) roda tudo isso a cada Pull Request.

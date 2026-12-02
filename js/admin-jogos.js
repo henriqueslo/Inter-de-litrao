@@ -264,7 +264,8 @@ async function addLineupRow(matchId){
     match_id: matchId,
     shirt_number: document.getElementById(`newlnum-${matchId}`).value === '' ? null : Number(document.getElementById(`newlnum-${matchId}`).value),
     position: document.getElementById(`newlpos-${matchId}`).value.trim() || null,
-    player_name: name,
+    player_name: (findRosterByName(name) || {}).name || name,
+    roster_id: (findRosterByName(name) || {}).id ?? null,
     gols: Number(document.getElementById(`newlgols-${matchId}`).value || 0),
     assistencias: Number(document.getElementById(`newlassist-${matchId}`).value || 0),
     amarelo: Number(document.getElementById(`newlam-${matchId}`).value || 0),
@@ -289,7 +290,8 @@ async function saveLineupRow(matchId, rowId){
   const body = {
     shirt_number: document.getElementById(`lnum-${rowId}`).value === '' ? null : Number(document.getElementById(`lnum-${rowId}`).value),
     position: document.getElementById(`lpos-${rowId}`).value.trim() || null,
-    player_name: document.getElementById(`lname-${rowId}`).value.trim(),
+    player_name: (findRosterByName(document.getElementById(`lname-${rowId}`).value) || {}).name || document.getElementById(`lname-${rowId}`).value.trim(),
+    roster_id: (findRosterByName(document.getElementById(`lname-${rowId}`).value) || {}).id ?? null,
     gols: Number(document.getElementById(`lgols-${rowId}`).value || 0),
     assistencias: Number(document.getElementById(`lassist-${rowId}`).value || 0),
     amarelo: Number(document.getElementById(`lam-${rowId}`).value || 0),
@@ -324,6 +326,15 @@ async function deleteLineupRow(matchId, rowId){
   }
 }
 
+/* Acha o jogador do elenco pelo nome digitado (ignora maiúsculas e espaços nas pontas).
+   Só devolve se houver exatamente um; nome ambíguo ou inexistente = sem vínculo. */
+function findRosterByName(name){
+  const k = String(name || '').trim().toLowerCase();
+  if(!k) return null;
+  const hits = PLAYER_ROSTER.filter(p => String(p.name || '').trim().toLowerCase() === k);
+  return hits.length === 1 ? hits[0] : null;
+}
+
 function autofillPosition(nameInput){
   const posInput = nameInput.previousElementSibling;
   const found = PLAYER_ROSTER.find(p => p.name === nameInput.value);
@@ -334,7 +345,7 @@ function autofillPosition(nameInput){
 
 async function loadPlayerRoster(){
   try{
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/roster?select=name,position&order=name.asc`, { headers: authHeaders() });
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/roster?select=id,name,position&order=name.asc`, { headers: authHeaders() });
     PLAYER_ROSTER = await okJson(res);
   }catch(e){
     PLAYER_ROSTER = [];

@@ -12,14 +12,15 @@ async function loadLineupNames(){
   const el = document.getElementById('namesList');
   el.innerHTML = '<p class="loading">Carregando...</p>';
   try{
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/lineup_entries?select=match_id,player_name,gols,assistencias`, { headers: authHeaders() });
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/lineup_entries?select=match_id,player_name,roster_id,gols,assistencias`, { headers: authHeaders() });
     if(res.status === 401){ doLogout(); return; }
     const rows = await okJson(res);
 
     const agg = {};
     rows.forEach(r=>{
       const n = r.player_name;
-      if(!agg[n]) agg[n] = { name:n, jogos:new Set(), gols:0, assist:0 };
+      if(!agg[n]) agg[n] = { name:n, jogos:new Set(), gols:0, assist:0, rosterId:null };
+      if(r.roster_id != null) agg[n].rosterId = r.roster_id;
       agg[n].jogos.add(r.match_id);
       agg[n].gols += r.gols || 0;
       agg[n].assist += r.assistencias || 0;
@@ -27,7 +28,7 @@ async function loadLineupNames(){
 
     const rosterNames = new Set(ROSTER_CACHE.map(r => r.name));
     NAMES_CACHE = Object.values(agg)
-      .map(a => ({ name:a.name, jogos:a.jogos.size, gols:a.gols, assist:a.assist, noElenco: rosterNames.has(a.name) }))
+      .map(a => ({ name:a.name, jogos:a.jogos.size, gols:a.gols, assist:a.assist, noElenco: rosterNames.has(a.name) || a.rosterId != null }))
       .sort((a,b) => a.name.localeCompare(b.name, 'pt-BR'));
 
     renderNamesList();
@@ -80,7 +81,7 @@ async function mergeName(i){
   const item = NAMES_CACHE[i];
   const destino = document.getElementById(`mergeTo-${i}`).value;
   const msgEl = document.getElementById(`nameMsg-${i}`);
-  if(!destino){ msgEl.innerHTML = '<p class="error-msg">Escolha o nome de destino.</p>'; return; }
+  if(!destino){ msgEl.innerHTML = '<p class="error-msg">Escolha o jogador de destino.</p>'; return; }
   if(destino === item.name){ msgEl.innerHTML = '<p class="error-msg">Escolha um nome diferente.</p>'; return; }
 
   const destinoAtual = NAMES_CACHE.find(n => n.name === destino);
@@ -88,16 +89,19 @@ async function mergeName(i){
     ? `\n\nDepois da unificação, "${destino}" fica com aproximadamente ${destinoAtual.gols + item.gols} gols e ${destinoAtual.assist + item.assist} assistências.`
     : `\n\n"${destino}" ainda não tem fichas — vai passar a ter ${item.gols} gols e ${item.assist} assistências.`;
 
-  if(!confirm(`Unificar todas as fichas de "${item.name}" no nome "${destino}"?${resumo}\n\nIsso altera o histórico de ${item.jogos} jogo(s) e não pode ser desfeito automaticamente.`)) return;
+  const alvo = ROSTER_CACHE.find(r => r.name === destino);
+  if(!alvo){ msgEl.innerHTML = '<p class="error-msg">Jogador de destino não encontrado no elenco.</p>'; return; }
 
-  msgEl.innerHTML = '<p class="loading" style="padding:4px;">Unificando...</p>';
+  if(!confirm(`Vincular as fichas de "${item.name}" ao jogador "${destino}" do elenco?${resumo}\n\nO nome original continua guardado nas fichas (${item.jogos} jogo(s)); só passa a contar como "${destino}" nos números.`)) return;
+
+  msgEl.innerHTML = '<p class="loading" style="padding:4px;">Vinculando...</p>';
   try{
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/lineup_entries?player_name=eq.${encodeURIComponent(item.name)}`, {
-      method: 'PATCH',
-      headers: { ...authHeaders(), Prefer: 'return=representation' },
-      body: JSON.stringify({ player_name: destino })
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/vincular_nome_ao_elenco`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ p_nome: item.name, p_roster_id: alvo.id })
     });
-    if(!res.ok){ msgEl.innerHTML = '<p class="error-msg">Erro ao unificar.</p>'; return; }
+    if(!res.ok){ msgEl.innerHTML = '<p class="error-msg">Erro ao vincular.</p>'; return; }
     await loadLineupNames();
   }catch(e){
     msgEl.innerHTML = '<p class="error-msg">Erro de conexão.</p>';
