@@ -58,7 +58,10 @@ do $$ begin
   exception when insufficient_privilege then null; end;
   assert (select count(*) from player_stats) > 0, 'visitante deve conseguir ler o ranking';
 end $$;
-update lineup_entries set gols = 99;   -- RLS: não deve alterar nada
+do $$ begin
+  begin update lineup_entries set gols = 99; assert false, 'visitante não pode escrever';
+  exception when insufficient_privilege then null; end;   -- permissão negada (endurecimento) antes mesmo da RLS
+end $$;
 reset role;
 do $$ begin
   assert (select sum(gols) from lineup_entries) = 8, 'visitante não pode alterar escalações';
