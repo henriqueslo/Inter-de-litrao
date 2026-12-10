@@ -60,7 +60,7 @@
       <ol>
         <li><b>Pedidos de vínculo</b> aparecem primeiro: é o jogador pedindo para ligar a conta dele a um nome do elenco. Confira o e-mail e toque em <b>Aprovar</b> ou <b>Recusar</b>.</li>
         <li><b>Adicionar atleta</b> cria um nome novo no elenco.</li>
-        <li>Na lista do <b>elenco</b>, edite nome, posição e status, ou solte o vínculo de uma conta.</li>
+        <li>Na lista do <b>elenco</b>, use a busca e os filtros (status, com ou sem conta). Toque num jogador para editar nome, posição e status, ou soltar o vínculo da conta.</li>
         <li>Em <b>Nomes usados nas fichas</b>, resolva grafias diferentes do mesmo jogador com <b>Unificar</b>.</li>
       </ol>
     </div>
@@ -77,7 +77,20 @@
     <label for="newName">Nome</label>
     <input type="text" id="newName" placeholder="Nome do jogador">
     <label for="newPosition">Posição</label>
-    <input type="text" id="newPosition" placeholder="Ex: Atacante, Zagueiro, Goleiro...">
+    <select id="newPosition">
+      <option value="">— sem posição —</option>
+      <option value="GOL">Goleiro (GOL)</option>
+      <option value="ZAG">Zagueiro (ZAG)</option>
+      <option value="LD">Lateral direito (LD)</option>
+      <option value="LE">Lateral esquerdo (LE)</option>
+      <option value="ALD">Ala direito (ALD)</option>
+      <option value="ALE">Ala esquerdo (ALE)</option>
+      <option value="VOL">Volante (VOL)</option>
+      <option value="MEI">Meia (MEI)</option>
+      <option value="PD">Ponta direita (PD)</option>
+      <option value="PE">Ponta esquerda (PE)</option>
+      <option value="ATA">Atacante (ATA)</option>
+    </select>
     <label for="newStatus">Status</label>
     <select id="newStatus">
       <option value="">—</option>
@@ -92,10 +105,11 @@
   </div>
 
   <div class="section-head">
-    <h2>Elenco completo (<span id="rosterCount">0</span>)</h2>
+    <h2>Elenco completo (<span id="rosterCount">0</span>) <small id="rosterVisiveis" class="muted-note"></small></h2>
   </div>
   <div class="search-box">
-    <input type="text" id="searchBox" aria-label="Buscar jogador" placeholder="Buscar jogador...">
+    <input type="search" id="searchBox" aria-label="Buscar jogador" placeholder="Buscar jogador..." autocomplete="off">
+    <div class="chips" id="rosterFiltros" role="group" aria-label="Filtrar elenco"></div>
   </div>
   <div id="rosterList" class="loading">Carregando...</div>
 
@@ -114,6 +128,8 @@
 <script src="js/config.js"></script>
 <script src="js/admin-common.js"></script>
 <script src="js/admin-api.js"></script>
+<script src="js/qualidade-logic.js"></script>
+<script src="js/campo-logic.js"></script>
 <script src="js/admin-elenco.js"></script>
 </body>
 </html>

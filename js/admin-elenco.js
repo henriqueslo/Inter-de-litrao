@@ -1,4 +1,4 @@
-/* Admin: elenco e nomes das fichas. Requer config.js, admin-common.js e admin-api.js. Sem handlers inline (data-act). */
+/* Admin: elenco e nomes das fichas. Requer config.js, admin-common.js, admin-api.js, qualidade-logic.js e campo-logic.js. Sem handlers inline (data-act). */
 let ROSTER_CACHE = [];
 const $ = (id) => document.getElementById(id);
 
@@ -215,12 +215,52 @@ async function mergeName(i){
   }
 }
 
+/* ---------- ELENCO: lista com busca e filtros, linha compacta que abre para editar ---------- */
+let FILTRO_ELENCO = 'todos';
+let BUSCA_ELENCO = '';
+
+const POS_ORDEM = ['GOL', 'ZAG', 'LD', 'LE', 'ALD', 'ALE', 'VOL', 'MEI', 'PD', 'PE', 'ATA'];
+const STATUS_LISTA = [['Mensal', 'Mensal'], ['Avulso', 'Avulso'], ['Avulso/Intercambio', 'Avulso/Intercâmbio']];
+const FILTROS_ELENCO = [
+  ['todos', 'Todos'], ['mensal', 'Mensal'], ['avulso', 'Avulso'], ['intercambio', 'Intercâmbio'],
+  ['sem-status', 'Sem status'], ['com-conta', 'Com conta'], ['sem-conta', 'Sem conta'],
+];
+
+/* posição escrita à mão ("Atacante", "ata", "Lateral dir") vira o código; texto desconhecido fica como está */
+const posCodigo = (txt) => QL.posicaoCanonica(txt) || null;
+const posNome = (txt) => { const c = posCodigo(txt); return c && CAMPO.POS_NOME[c] ? CAMPO.POS_NOME[c] : (txt || ''); };
+
+function posOptionsHtml(atual){
+  const cod = posCodigo(atual);
+  const opts = POS_ORDEM.map(c => `<option value="${c}" ${c === cod ? 'selected' : ''}>${esc(CAMPO.POS_NOME[c])} (${c})</option>`);
+  if(atual && !cod) opts.push(`<option value="${esc(atual)}" selected>Outra: ${esc(atual)}</option>`);
+  return `<option value="" ${!atual ? 'selected' : ''}>— sem posição —</option>` + opts.join('');
+}
+
+function statusOptionsHtml(atual){
+  const opts = STATUS_LISTA.map(([v, n]) => `<option value="${esc(v)}" ${v === atual ? 'selected' : ''}>${esc(n)}</option>`);
+  if(atual && !STATUS_LISTA.some(([v]) => v === atual)) opts.push(`<option value="${esc(atual)}" selected>${esc(atual)}</option>`);
+  return `<option value="" ${!atual ? 'selected' : ''}>— sem status —</option>` + opts.join('');
+}
+
+function tagsDe(p){
+  const t = [];
+  if(p.status === 'Mensal') t.push('mensal');
+  else if(p.status === 'Avulso') t.push('avulso');
+  else if(p.status === 'Avulso/Intercambio') t.push('intercambio');
+  else if(!p.status) t.push('sem-status');
+  t.push(p.user_id ? 'com-conta' : 'sem-conta');
+  return t;
+}
+
+const buscaDe = (p) => QL.norm([p.name, posNome(p.position), p.status].filter(Boolean).join(' '));
+
 async function loadRoster(){
-  const el = document.getElementById('rosterList');
+  const el = $('rosterList');
   el.innerHTML = '<p class="loading">Carregando...</p>';
   try{
     ROSTER_CACHE = await api('roster?select=id,name,position,status,user_id&order=name.asc');
-    renderRoster();
+    montarElenco();
     // se a seção de nomes já foi carregada, revalida as marcações "no elenco / fora"
     if(NAMES_CACHE.length) loadLineupNames();
   }catch(e){
@@ -228,28 +268,57 @@ async function loadRoster(){
   }
 }
 
-function renderRoster(){
-  const el = document.getElementById('rosterList');
-  const term = document.getElementById('searchBox').value.trim().toLowerCase();
-  const filtered = term ? ROSTER_CACHE.filter(p => p.name.toLowerCase().includes(term)) : ROSTER_CACHE;
-  document.getElementById('rosterCount').textContent = ROSTER_CACHE.length;
-  if(filtered.length === 0){
-    el.innerHTML = '<p class="loading">Nenhum jogador encontrado.</p>';
-    return;
+function montarElenco(){
+  const el = $('rosterList');
+  el.className = '';
+  el.innerHTML = ROSTER_CACHE.map(playerItemHtml).join('') + '<p id="elencoVazio" class="muted-note" hidden>Nenhum jogador com esse filtro. Toque em “Todos” para ver o elenco inteiro.</p>';
+  aplicarFiltroElenco();
+}
+
+function aplicarFiltroElenco(){
+  const el = $('rosterList');
+  const itens = [...el.querySelectorAll('.jog')];
+  $('rosterCount').textContent = ROSTER_CACHE.length;
+  const conta = { todos: itens.length };
+  itens.forEach(i => (i.dataset.tags || '').split(' ').filter(Boolean).forEach(t => { conta[t] = (conta[t] || 0) + 1; }));
+  const barra = $('rosterFiltros');
+  if(barra.children.length !== FILTROS_ELENCO.length){
+    barra.innerHTML = FILTROS_ELENCO.map(([k, n]) => `<button type="button" class="chip" data-act="filtro-elenco" data-filtro="${k}">${n} <b></b></button>`).join('');
   }
-  el.innerHTML = filtered.map(p => playerItemHtml(p)).join('');
+  [...barra.children].forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.filtro === FILTRO_ELENCO)); b.querySelector('b').textContent = conta[b.dataset.filtro] || 0; });
+  let visiveis = 0;
+  itens.forEach(i => {
+    const ok = (FILTRO_ELENCO === 'todos' || (i.dataset.tags || '').split(' ').includes(FILTRO_ELENCO)) && (!BUSCA_ELENCO || i.dataset.busca.includes(BUSCA_ELENCO));
+    i.hidden = !ok; if(ok) visiveis++;
+  });
+  const vazio = $('elencoVazio'); if(vazio) vazio.hidden = visiveis > 0 || itens.length === 0;
+  $('rosterVisiveis').textContent = visiveis === itens.length ? '' : `mostrando ${visiveis}`;
+}
+
+function resumoDe(p){
+  return [posNome(p.position), p.status === 'Avulso/Intercambio' ? 'Avulso/Intercâmbio' : p.status].filter(Boolean).join(' · ') || 'sem posição nem status';
 }
 
 function playerItemHtml(p){
+  const cod = posCodigo(p.position);
   const vinculado = !!p.user_id;
-  return `<div class="player-item" id="player-${p.id}" data-sujo>
-    <div class="info">
-      <input type="text" id="pname-${p.id}" aria-label="Nome do jogador" maxlength="60" value="${esc(p.name||'')}">
-      <input type="text" id="ppos-${p.id}" aria-label="Posição do jogador" maxlength="20" value="${esc(p.position||'')}" placeholder="Posição">
-      <div class="row-actions" style="margin-top:8px;">
+  return `<details class="jog" id="player-${p.id}" data-id="${p.id}" data-tags="${tagsDe(p).join(' ')}" data-busca="${esc(buscaDe(p))}" data-sujo>
+    <summary class="jog-sum">
+      <span class="jog-pos" id="ppill-${p.id}">${esc(cod || String(p.name || '?').trim().charAt(0).toUpperCase())}</span>
+      <span class="jog-who"><b id="pnome-${p.id}">${esc(p.name || '')}</b><small id="psub-${p.id}">${esc(resumoDe(p))}</small></span>
+      <span class="jog-conta" id="pconta-${p.id}">${vinculado ? '<span class="pilula ok">🔗 conta</span>' : ''}</span>
+      <span class="lr-chev" aria-hidden="true">▾</span>
+    </summary>
+    <div class="jog-body">
+      <label for="pname-${p.id}">Nome</label>
+      <input type="text" id="pname-${p.id}" maxlength="60" value="${esc(p.name || '')}">
+      <label for="ppos-${p.id}">Posição</label>
+      <select id="ppos-${p.id}">${posOptionsHtml(p.position)}</select>
+      <label for="pstatus-${p.id}">Status</label>
+      <select id="pstatus-${p.id}">${statusOptionsHtml(p.status)}</select>
+      <div class="row-actions">
         <button class="btn btn-ouro btn-sm" data-act="save-player" data-id="${p.id}">Salvar</button>
         <button class="btn btn-vermelho btn-sm" data-act="delete-player" data-id="${p.id}">Remover</button>
-        ${p.status ? `<span class="status-tag">${esc(p.status)}</span>` : ''}
       </div>
       <div class="link-row">
         ${vinculado
@@ -257,9 +326,18 @@ function playerItemHtml(p){
              <button class="btn btn-outline-dark btn-sm" data-act="unlink" data-id="${p.id}">Desvincular</button>`
           : `<span class="link-tag free">Sem conta vinculada</span>`}
       </div>
-      <div id="msg-${p.id}"></div>
+      <div id="msg-${p.id}" aria-live="polite"></div>
     </div>
-  </div>`;
+  </details>`;
+}
+
+/* troca o item na lista mantendo-o aberto, sem mexer nos outros */
+function trocarItem(p){
+  const antigo = $(`player-${p.id}`); if(!antigo) return;
+  const abrir = antigo.open;
+  antigo.outerHTML = playerItemHtml(p);
+  const novo = $(`player-${p.id}`); if(novo && abrir) novo.open = true;
+  aplicarFiltroElenco();
 }
 
 async function unlinkAccount(id){
@@ -272,7 +350,7 @@ async function unlinkAccount(id){
   if(!await confirmar('Desvincular conta?', corpo, 'Desvincular')) return;
   const r = await runAction(null, document.getElementById(`msg-${id}`), () =>
     api(`roster?id=eq.${Number(id)}`, { method: 'PATCH', body: { user_id: null }, headers: { Prefer: 'return=representation' } }), { erro: 'Erro ao desvincular' });
-  if(r.ok) loadRoster();
+  if(r.ok && p){ p.user_id = null; trocarItem(p); }
 }
 
 async function addPlayer(btn){
@@ -280,15 +358,26 @@ async function addPlayer(btn){
   const r = await runAction(btn, msgEl, async () => {
     const name = lerTexto('newName', 'Nome', 60);
     if(!name) throw validacao('Digite o nome do jogador.');
-    const body = { name, position: lerTexto('newPosition', 'Posição', 20) || null, status: document.getElementById('newStatus').value || null };
-    await api('roster', { method: 'POST', body, headers: { Prefer: 'return=representation' } });
+    const body = { name, position: $('newPosition').value || null, status: $('newStatus').value || null };
+    const v = await api('roster', { method: 'POST', body, headers: { Prefer: 'return=representation' } });
+    return Object.assign({ user_id: null }, body, Array.isArray(v) ? v[0] : v);
   }, { ok: 'Jogador adicionado ao elenco!', erro: 'Erro ao adicionar' });
   if(!r.ok) return;
-  document.getElementById('newName').value = '';
-  document.getElementById('newPosition').value = '';
-  document.getElementById('newStatus').value = '';
+  $('newName').value = ''; $('newPosition').value = ''; $('newStatus').value = '';
   limparAlterado(document.getElementById('addCard'));
-  loadRoster();
+  // entra na lista no lugar certo (ordem alfabética), sem recarregar e sem perder o que está aberto
+  const novo = r.valor;
+  ROSTER_CACHE.push(novo);
+  ROSTER_CACHE.sort((a, b) => String(a.name).localeCompare(String(b.name), 'pt-BR'));
+  const el = $('rosterList');
+  if(!el.querySelector('.jog')) montarElenco();
+  else{
+    const depois = ROSTER_CACHE[ROSTER_CACHE.indexOf(novo) + 1];
+    const ref = depois && $(`player-${depois.id}`);
+    if(ref) ref.insertAdjacentHTML('beforebegin', playerItemHtml(novo)); else $('elencoVazio').insertAdjacentHTML('beforebegin', playerItemHtml(novo));
+    aplicarFiltroElenco();
+  }
+  if(NAMES_CACHE.length) loadLineupNames();
 }
 
 async function savePlayer(id, btn){
@@ -296,17 +385,35 @@ async function savePlayer(id, btn){
   const r = await runAction(btn, msgEl, async () => {
     const name = lerTexto(`pname-${id}`, 'Nome', 60);
     if(!name) throw validacao('O nome não pode ficar vazio.');
-    const body = { name, position: lerTexto(`ppos-${id}`, 'Posição', 20) || null };
+    const body = { name, position: $(`ppos-${id}`).value || null, status: $(`pstatus-${id}`).value || null };
     await api(`roster?id=eq.${Number(id)}`, { method: 'PATCH', body, headers: { Prefer: 'return=representation' } });
+    return body;
   }, { ok: 'Salvo!', erro: 'Erro ao salvar' });
-  if(r.ok) limparAlterado(document.getElementById(`player-${id}`));
+  if(!r.ok) return;
+  limparAlterado(document.getElementById(`player-${id}`));
+  const p = ROSTER_CACHE.find(x => x.id === id);
+  if(p){
+    const mudouNome = p.name !== r.valor.name;
+    Object.assign(p, r.valor);
+    // atualiza só o resumo da linha (o painel aberto e a mensagem continuam)
+    const it = $(`player-${id}`);
+    $(`pnome-${id}`).textContent = p.name;
+    $(`psub-${id}`).textContent = resumoDe(p);
+    $(`ppill-${id}`).textContent = posCodigo(p.position) || String(p.name).trim().charAt(0).toUpperCase();
+    it.dataset.tags = tagsDe(p).join(' '); it.dataset.busca = buscaDe(p);
+    aplicarFiltroElenco();
+    if(mudouNome && NAMES_CACHE.length) loadLineupNames();
+  }
 }
 
 async function deletePlayer(id){
   if(!await confirmar('Remover do elenco?', '<p>Remover este jogador do elenco?</p><p>Isso não apaga o histórico de fichas técnicas já lançadas.</p>', 'Remover')) return;
   try{
     await api(`roster?id=eq.${Number(id)}`, { method: 'DELETE' });
-    loadRoster();
+    const it = $(`player-${id}`); if(it) it.remove();
+    ROSTER_CACHE = ROSTER_CACHE.filter(p => p.id !== id);
+    aplicarFiltroElenco();
+    if(NAMES_CACHE.length) loadLineupNames();
   }catch(e){
     if(!e.expirada) avisar('Não foi possível remover', erroTexto(e, 'Erro ao excluir'));
   }
@@ -323,8 +430,9 @@ document.addEventListener('click', (e) => {
   else if(act === 'claim-ok') decidirPedido(Number(b.dataset.id), true);
   else if(act === 'claim-no') decidirPedido(Number(b.dataset.id), false);
   else if(act === 'add-player') addPlayer(b);
+  else if(act === 'filtro-elenco'){ FILTRO_ELENCO = b.dataset.filtro; aplicarFiltroElenco(); }
 });
-document.getElementById('searchBox').addEventListener('input', renderRoster);
+document.getElementById('searchBox').addEventListener('input', (e) => { BUSCA_ELENCO = QL.norm(e.target.value); aplicarFiltroElenco(); });
 
 /* ---------- INIT ---------- */
 if(accessToken){
