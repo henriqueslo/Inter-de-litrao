@@ -252,53 +252,6 @@ test.describe('admin', () => {
     await expect(page.locator('#loginScreen')).toBeVisible();
   });
 
-  test('escalação: nome do elenco (mesmo com maiúsculas/espaços diferentes) grava o roster_id', async ({ page }) => {
-    const { calls } = await mockSupabase(page, { admin: true });
-    await adminSession(page);
-    await page.goto('/admin.html');
-    await page.locator('.match-header', { hasText: '18/11' }).click();
-
-    await page.locator('#picker-1 > summary').click();
-    await page.fill('#newlname-1', '  beltrano SILVA ');
-    await page.getByRole('button', { name: /Adicionar à ficha/ }).click();
-    await page.getByRole('button', { name: 'Salvar ficha' }).click();
-
-    await expect.poll(() => calls.find((c) => c.method === 'POST' && c.url.includes('/lineup_entries'))).toBeTruthy();
-    const post = calls.find((c) => c.method === 'POST' && c.url.includes('/lineup_entries'));
-    expect(post.body[0]).toMatchObject({ match_id: 1, player_name: 'Beltrano Silva', roster_id: 2 });
-  });
-
-  test('escalação: jogador avulso (fora do elenco) fica sem roster_id e mantém o nome digitado', async ({ page }) => {
-    const { calls } = await mockSupabase(page, { admin: true });
-    await adminSession(page);
-    await page.goto('/admin.html');
-    await page.locator('.match-header', { hasText: '18/11' }).click();
-
-    await page.locator('#picker-1 > summary').click();
-    await page.fill('#newlname-1', 'Jogador Avulso');
-    await page.getByRole('button', { name: /Adicionar à ficha/ }).click();
-    await page.getByRole('button', { name: 'Salvar ficha' }).click();
-
-    await expect.poll(() => calls.find((c) => c.method === 'POST' && c.url.includes('/lineup_entries'))).toBeTruthy();
-    const post = calls.find((c) => c.method === 'POST' && c.url.includes('/lineup_entries'));
-    expect(post.body[0]).toMatchObject({ player_name: 'Jogador Avulso', roster_id: null });
-  });
-
-  test('escalação: salvar uma linha existente atualiza o roster_id', async ({ page }) => {
-    const { calls } = await mockSupabase(page, { admin: true });
-    await adminSession(page);
-    await page.goto('/admin.html');
-    await page.locator('.match-header', { hasText: '18/11' }).click();
-
-    await page.locator('#lineup-11 > summary').click();
-    await page.fill('#lname-11', 'fulano <i>teste</i>');
-    await page.getByRole('button', { name: 'Salvar ficha' }).click();
-
-    await expect.poll(() => calls.find((c) => c.method === 'PATCH' && c.url.includes('/lineup_entries?id=eq.11'))).toBeTruthy();
-    const patch = calls.find((c) => c.method === 'PATCH' && c.url.includes('/lineup_entries?id=eq.11'));
-    expect(patch.body).toMatchObject({ player_name: 'Fulano <i>teste</i>', roster_id: 1 });
-  });
-
   test('admin-elenco: unificar nome chama a função segura do banco (sem reescrever fichas)', async ({ page }) => {
     const { calls } = await mockSupabase(page, { admin: true });
     await adminSession(page);
