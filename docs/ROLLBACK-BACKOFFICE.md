@@ -67,6 +67,13 @@ Ordem de desfazer: **004 primeiro, depois 003**.
 - `supabase/v2/003-rollback.sql`: remove as funções `solicitar_vinculo`, `cancelar_vinculo`, `aprovar_vinculo`, `recusar_vinculo` e copia a tabela `roster_claims` para o schema `v2_arquivo` antes de tirá-la de `public`. Vínculos já aprovados (`roster.user_id`) **não** são desfeitos; para desfazer um, use "Desvincular" no admin Elenco.
 - Se desfizer só o banco, volte também o código do site (`git revert -m 1` do PR), senão o botão "Pedir vínculo" dará erro.
 
+### 4.1d Rollback da privacidade do elenco (migrações 005 e 006)
+
+Ordem de desfazer: **006 primeiro, depois 005**.
+
+- `supabase/v2/006-rollback.sql`: visitante volta a ler a tabela `roster` inteira (como antes). Use se alguma página pública der "permission denied" ao carregar o elenco.
+- `supabase/v2/005-rollback.sql`: remove a view `roster_public`. Só rode depois do 006-rollback, ou o site novo perde a lista de nomes livres.
+
 ### 4.2 Restaurar dados do backup (último recurso)
 
 As cópias estão em `backup_20261210`. Restaure **só o que estragou**, sem truncar nada:

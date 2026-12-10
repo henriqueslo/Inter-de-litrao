@@ -24,6 +24,15 @@ test.describe('jogador: pedir vínculo', () => {
     expect(rpcCalls(calls, 'claim_roster')).toHaveLength(0);
   });
 
+  test('lista de nomes livres vem da view pública (sem ler user_id da tabela roster)', async ({ page }) => {
+    const urls = [];
+    page.on('request', (r) => urls.push(r.url()));
+    await abrirPartida(page, {});
+    await expect(page.locator('#claimRosterId')).toBeVisible();
+    expect(urls.some((u) => u.includes('/rest/v1/roster_public?'))).toBe(true);
+    expect(urls.some((u) => /\/rest\/v1\/roster\?[^ ]*user_id=is\.null/.test(u))).toBe(false);
+  });
+
   test('pedido pendente: mostra "aguardando" e permite cancelar', async ({ page }) => {
     const calls = await abrirPartida(page, { claim: pedido('pendente') });
     await expect(page.locator('#voteArea')).toContainText('Pedido enviado');
