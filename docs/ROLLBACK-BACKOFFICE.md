@@ -55,6 +55,10 @@ Depois:
 node tools/verificar-historico.js --ignorar=player_stats
 ```
 
+### 4.1b Rollback da migração 002 (regras de integridade)
+
+SQL Editor: rode `supabase/v2/002-rollback.sql`. Remove só as três regras CHECK (`lineup_entries_numeros_ok`, `lineup_entries_camisa_ok`, `matches_placar_ok`). Nenhum dado é tocado. Use se o admin passar a recusar salvamentos legítimos.
+
 ### 4.2 Restaurar dados do backup (último recurso)
 
 As cópias estão em `backup_20261210`. Restaure **só o que estragou**, sem truncar nada:
