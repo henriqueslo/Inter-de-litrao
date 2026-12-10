@@ -13,7 +13,8 @@ const ignorar = new Set(((args.find(a => a.startsWith('--ignorar=')) || '').spli
 let arq = args.find(a => !a.startsWith('--'));
 if (!arq) {
   const dir = path.join(__dirname, '..', 'snapshots');
-  const lista = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort() : [];
+  // o mais recente pelo horário de criação do arquivo (não pela ordem alfabética do nome)
+  const lista = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort((x, y) => fs.statSync(path.join(dir, x)).mtimeMs - fs.statSync(path.join(dir, y)).mtimeMs) : [];
   if (!lista.length) { console.error('✗ nenhum snapshot em snapshots/. Rode antes: node tools/snapshot-historico.js'); process.exit(1); }
   arq = path.join(dir, lista[lista.length - 1]);
 }
