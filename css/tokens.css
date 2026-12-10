@@ -1,34 +1,52 @@
-/* Tokens de design do site público (home e partida).
-   Tema claro por padrão; segue o tema escuro do sistema automaticamente.
-   Use sempre estes nomes semânticos nos componentes, nunca cores soltas. */
+/* Tokens de design (site público e admin). Paleta 60/30/10:
+     Prata Lunar     60%  fundos e superfícies
+     Preto Veludo    30%  cabeçalho, menu, rodapé, blocos escuros e textos
+     Âmbar Letreiro  10%  botão principal, aba/menu ativo e destaques
+   Use sempre estes nomes semânticos nos componentes, nunca cores soltas.
+   Âmbar é só preenchimento (texto sobre ele é sempre preto veludo);
+   para texto em âmbar sobre fundo claro use --accent-ink. */
 :root{
-  color-scheme: light dark;
+  color-scheme: light;
 
-  /* superfícies e texto */
-  --bg:        #FAF8F3;
-  --surface:   #FFFFFF;
-  --surface-2: #F3EFE4;
-  --ink:       #15130F;
-  --muted:     #5F5A4E;
-  --line:      #E6E0D0;
-  --line-strong:#CFC7B1;
+  /* paleta base */
+  --prata:      #D8DBE0;
+  --prata-2:    #E8EAEE;
+  --prata-3:    #C6CAD1;
+  --veludo:     #0E0E10;
+  --veludo-2:   #1B1B1F;
+  --ambar:      #FFB000;
+  --ambar-claro:#FFC73D;
 
-  /* marca: o ouro é preenchimento; para texto sobre claro use --accent-ink */
-  --gold:       #F2AE1E;
-  --gold-soft:  #FFF4D6;
-  --on-gold:    #15130F;
-  --accent-ink: #7A5200;
+  /* superfícies e texto (claro) */
+  --bg:        var(--prata);
+  --surface:   var(--prata-2);
+  --surface-2: var(--prata-3);
+  --ink:       var(--veludo);
+  --muted:     #464A52;
+  --line:      #B8BDC5;
+  --line-strong:#8E949E;
+
+  /* sobre fundo escuro (cabeçalho, hero, rodapé) */
+  --on-dark:       #ECEEF1;
+  --on-dark-muted: #B6BAC2;
+  --dark-line:     rgba(236,238,241,.18);
+
+  /* marca: o âmbar é preenchimento; para texto sobre claro use --accent-ink */
+  --gold:       var(--ambar);
+  --gold-soft:  #EFE2BD;
+  --on-gold:    var(--veludo);
+  --accent-ink: #6B4700;
 
   /* semânticas (sempre acompanhadas de texto/ícone, nunca só cor) */
-  --win:  #1B6E36;   --win-bg:  #E4F3E8;
-  --loss: #B3261E;   --loss-bg: #FBE7E5;
-  --draw: #5F5A4E;   --draw-bg: #ECE8DB;
-  --live: #C42B2B;
+  --win:  #17612F;   --win-bg:  #D3EBDA;
+  --loss: #A8221B;   --loss-bg: #F4D9D6;
+  --draw: #464A52;   --draw-bg: #D0D3D9;
+  --live: #B42424;
 
-  --header-bg: rgba(250,248,243,.86);
-  --overlay:   rgba(21,19,15,.55);
-  --focus:     #15130F;
-  --focus-ring:#F2AE1E;
+  --header-bg: var(--veludo);
+  --overlay:   rgba(14,14,16,.6);
+  --focus:     #0E0E10;
+  --focus-ring:#FFB000;
 
   /* tipografia */
   --font-display: 'Anton', 'Work Sans', sans-serif;
@@ -45,28 +63,4 @@
 
   /* camadas */
   --z-header:50; --z-modal:200; --z-skip:300;
-}
-
-@media (prefers-color-scheme: dark){
-  :root{
-    --bg:        #121110;
-    --surface:   #1B1A17;
-    --surface-2: #24221E;
-    --ink:       #F5F1E6;
-    --muted:     #AAA495;
-    --line:      #2D2B26;
-    --line-strong:#423F37;
-
-    --gold-soft:  #2A2210;
-    --accent-ink: #FFD65A;
-
-    --win:  #6CCB88;   --win-bg:  #14281B;
-    --loss: #FF8A80;   --loss-bg: #331A18;
-    --draw: #AAA495;   --draw-bg: #26241F;
-    --live: #FF6B6B;
-
-    --header-bg: rgba(18,17,16,.86);
-    --overlay:   rgba(0,0,0,.7);
-    --focus:     #FFFFFF;
-  }
 }
