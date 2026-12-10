@@ -73,6 +73,7 @@ async function showMain(){
   document.getElementById('loginScreen').style.display = 'none';
   document.getElementById('mainScreen').style.display = 'block';
   await onAdminReady(); // cada página define o que carregar depois do login
+  if(typeof marcarPedidosPendentes === 'function') marcarPedidosPendentes();
 }
 
 /* Elementos com role="button" (ex.: cartões de jogo) também funcionam com Enter e Espaço */
