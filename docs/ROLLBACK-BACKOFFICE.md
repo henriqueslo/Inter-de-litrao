@@ -80,6 +80,12 @@ Ordem de desfazer: **006 primeiro, depois 005**.
 - `supabase/v2/007-rollback.sql`: copia os gols contra já lançados para o schema `v2_arquivo` e remove as colunas. Gols, placares e o resto da ficha não são tocados.
 - Se desfizer só o banco, volte também o código do site (`git revert -m 1` do PR), senão o admin tenta gravar as colunas removidas.
 
+### 4.1f Rollback da formação e do campo (migração 008)
+
+- A 008 só **acrescenta** duas colunas vazias (`matches.formation` e `lineup_entries.slot`). Aplique **antes** de publicar o código do campo: sem elas, "Salvar ficha" mostra "o banco ainda não tem as colunas da formação do campo".
+- `supabase/v2/008-rollback.sql`: copia formação e lugares já lançados para o schema `v2_arquivo` e remove as colunas. Gols, placares, posições e o resto da ficha não são tocados.
+- Se desfizer só o banco, volte também o código do site (`git revert -m 1` do PR), senão o admin tenta gravar as colunas removidas. Fichas antigas continuam abrindo: o campo é remontado pela posição de cada jogador.
+
 ### 4.2 Restaurar dados do backup (último recurso)
 
 As cópias estão em `backup_20261210`. Restaure **só o que estragou**, sem truncar nada:

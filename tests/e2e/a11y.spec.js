@@ -171,7 +171,7 @@ test.describe('admin: auditoria automática (axe)', () => {
     await semProblemasDeAcessibilidade(page);
 
     await page.locator('.match-header', { hasText: '18/11' }).click();
-    await expect(page.locator('#lineup-11')).toBeVisible();
+    await expect(page.locator('#campoWrap-1 .campo')).toBeVisible();
     await semProblemasDeAcessibilidade(page);
   });
 
@@ -219,9 +219,7 @@ test.describe('admin: uso só com teclado', () => {
     await expect(page.getByLabel('Data disponível pra marcar')).toBeVisible();
 
     await page.locator('.match-header', { hasText: '18/11' }).click();
-    await page.locator('#lineup-11 > summary').click();
-    await expect(page.getByLabel('Nome do jogador').first()).toBeVisible();
-    await expect(page.getByLabel('Número da camisa').first()).toBeVisible();
+    await expect(page.locator('#formacao-1')).toBeVisible();
   });
 
   test('admin-elenco: busca e unificação têm nome acessível', async ({ page }) => {

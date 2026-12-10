@@ -647,11 +647,29 @@ async function init(){
       html += '<div class="group-label">Banco / Reservas</div>';
       html += reservas.map(playerRowHtml).join('');
     }
-    lineupEl.innerHTML = html;
+    lineupEl.innerHTML = campoPublicoHtml(m, lineup) + html;
 
   }catch(e){
     summaryEl.innerHTML = '<p class="error-msg">Não foi possível carregar a ficha técnica agora. Tente novamente em instantes.</p>';
   }
+}
+
+/* Campo montado (só leitura): usa a formação salva; ficha antiga é encaixada pela posição de cada jogador */
+function campoPublicoHtml(m, lineup){
+  try{
+    let formacao = CAMPO.FORMACOES.includes(m.formation) ? m.formation : null;
+    const itens = lineup.map(p => {
+      const pos = QL.posicaoCanonica(p.position);
+      return { id: p.id, slot: p.slot || null, pos, banco: formacao ? !p.slot : (pos === 'SUB' || !pos) };
+    });
+    if(!formacao) formacao = CAMPO.melhorFormacao(itens);
+    const enc = CAMPO.encaixar(itens, formacao);
+    const porId = new Map(lineup.map(p => [p.id, p]));
+    const porSlot = {};
+    Object.entries(enc.porSlot).forEach(([slot, id]) => { porSlot[slot] = porId.get(id); });
+    const banco = enc.banco.map(id => porId.get(id));
+    return '<div class="campo-wrap">' + CAMPO.campoHtml(formacao, porSlot, { interativo: false }) + CAMPO.bancoHtml(banco, { interativo: false }) + '</div>';
+  }catch(e){ return ''; }
 }
 
 init();
