@@ -8,10 +8,13 @@ psql -q -d postgres -v ON_ERROR_STOP=1 -c "drop database if exists $DB" -c "crea
 run() { psql -q -d "$DB" -v ON_ERROR_STOP=1 "$@"; }
 
 run -f tests/db/schema.sql
+run -f supabase/endurecimento.sql      # permissões como em produção (visitante só lê)
+run -f supabase/janela-votacao.sql     # policies de voto como em produção
 run -f supabase/fase3-player-stats.sql
 run -f supabase/fase3b-roster-id.sql
 run -f supabase/fase3b-roster-id.sql   # rodar duas vezes tem que ser seguro
 run -f tests/db/test.sql
+run -f tests/db/test-seguranca.sql   # votos, permissões e vínculo (estado de produção)
 run -f supabase/unificacao-ranking.sql # estado atual de produção (view player_stats com fallback por nome)
 run -f supabase/unificacao-ranking.sql
 
