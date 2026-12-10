@@ -261,42 +261,49 @@ async function loadLineup(matchId){
 
 function lineupRowHtml(matchId, p, novo){
   const id = p.id;
-  return `<div class="lineup-row${novo ? ' lineup-nova' : ''}" id="lineup-${id}" data-sujo data-row="${id}" ${novo ? 'data-new="1"' : ''}>
-    <div class="lr-head">
-      <input type="number" class="lr-num" id="lnum-${id}" min="0" max="999" value="${p.shirt_number ?? ''}" placeholder="Nº" aria-label="Número da camisa">
-      <input type="text" class="lr-name" id="lname-${id}" list="playerRosterList" maxlength="60" value="${esc(p.player_name||'')}" placeholder="Nome do jogador" aria-label="Nome do jogador" data-autofill>
-      <button type="button" class="lr-x" data-act="delete-lineup" data-match="${matchId}" data-row="${id}" aria-label="Remover jogador" title="Remover da ficha">✕</button>
-    </div>
-    <div class="lr-stats">
-      <div class="stat-cell"><label for="lgols-${id}">Gols</label>${stepperHtml(`lgols-${id}`, 'gols', 0, 50, p.gols ?? 0)}</div>
-      <div class="stat-cell"><label for="lassist-${id}">Assistências</label>${stepperHtml(`lassist-${id}`, 'assistências', 0, 50, p.assistencias ?? 0)}</div>
-    </div>
-    <details class="lr-mais" id="mais-${id}">
-      <summary>Mais <span class="lr-resumo" id="resumo-${id}"></span></summary>
-      <div class="lr-mais-body">
-        <div class="lr-pos-wrap"><label for="lpos-${id}">Posição</label><input type="text" class="lr-pos" id="lpos-${id}" list="posList" maxlength="20" value="${esc(p.position||'')}" placeholder="Ex.: ZAG"></div>
-        <div class="stat-inputs">
-          <div class="stat-cell"><label for="lam-${id}">Amarelo</label>${stepperHtml(`lam-${id}`, 'amarelos', 0, 10, p.amarelo ?? 0)}</div>
-          <div class="stat-cell"><label for="lve-${id}">Vermelho</label>${stepperHtml(`lve-${id}`, 'vermelhos', 0, 10, p.vermelho ?? 0)}</div>
-          <div class="stat-cell"><label for="lgc-${id}">Gol contra</label>${stepperHtml(`lgc-${id}`, 'gols contra', 0, 10, p.gols_contra ?? 0)}</div>
-        </div>
-        <label class="mvp-label"><input type="checkbox" class="mvp-box" id="lmvp-${id}" ${p.mvp ? 'checked' : ''}> MVP da partida</label>
+  return `<details class="lineup-row${novo ? ' lineup-nova' : ''}" id="lineup-${id}" data-sujo data-row="${id}" ${novo ? 'data-new="1" open' : ''}>
+    <summary class="lr-sum">
+      <span class="lr-badge" id="sumnum-${id}"></span>
+      <span class="lr-who"><b id="sumname-${id}"></b><span class="lr-sub"><small id="sumpos-${id}"></small><span class="lr-pills" id="resumo-${id}"></span></span></span>
+      <span class="lr-chev" aria-hidden="true">▾</span>
+    </summary>
+    <div class="lr-body">
+      <div class="lr-head">
+        <input type="number" class="lr-num" id="lnum-${id}" min="0" max="999" value="${p.shirt_number ?? ''}" placeholder="Nº" aria-label="Número da camisa">
+        <input type="text" class="lr-name" id="lname-${id}" list="playerRosterList" maxlength="60" value="${esc(p.player_name||'')}" placeholder="Nome do jogador" aria-label="Nome do jogador" data-autofill>
+        <input type="text" class="lr-pos" id="lpos-${id}" list="posList" maxlength="20" value="${esc(p.position||'')}" placeholder="Posição" aria-label="Posição">
       </div>
-    </details>
-  </div>`;
+      <div class="stat-inputs">
+        <div class="stat-cell"><label for="lgols-${id}">Gols</label>${stepperHtml(`lgols-${id}`, 'gols', 0, 50, p.gols ?? 0)}</div>
+        <div class="stat-cell"><label for="lassist-${id}">Assistências</label>${stepperHtml(`lassist-${id}`, 'assistências', 0, 50, p.assistencias ?? 0)}</div>
+        <div class="stat-cell"><label for="lam-${id}">Amarelo</label>${stepperHtml(`lam-${id}`, 'amarelos', 0, 10, p.amarelo ?? 0)}</div>
+        <div class="stat-cell"><label for="lve-${id}">Vermelho</label>${stepperHtml(`lve-${id}`, 'vermelhos', 0, 10, p.vermelho ?? 0)}</div>
+        <div class="stat-cell"><label for="lgc-${id}">Gol contra</label>${stepperHtml(`lgc-${id}`, 'gols contra', 0, 10, p.gols_contra ?? 0)}</div>
+      </div>
+      <div class="lr-foot">
+        <label class="mvp-label"><input type="checkbox" class="mvp-box" id="lmvp-${id}" ${p.mvp ? 'checked' : ''}> MVP da partida</label>
+        <button type="button" class="lr-del" data-act="delete-lineup" data-match="${matchId}" data-row="${id}">Remover da ficha</button>
+      </div>
+    </div>
+  </details>`;
 }
 
-/* Resumo curto do que está escondido em "Mais" (posição, cartões, gol contra, MVP) */
+/* Linha fechada: número, nome, posição e selos com o que o jogador fez */
 function atualizarResumo(id){
   const el = $(`resumo-${id}`); if(!el) return;
-  const n = (p) => Number(($(`${p}-${id}`) || {}).value) || 0;
-  const partes = [];
-  const pos = ($(`lpos-${id}`) || {}).value; if(pos && pos.trim()) partes.push(pos.trim());
-  if(n('lam')) partes.push(`Am ${n('lam')}`);
-  if(n('lve')) partes.push(`Verm ${n('lve')}`);
-  if(n('lgc')) partes.push(`GC ${n('lgc')}`);
-  if($(`lmvp-${id}`) && $(`lmvp-${id}`).checked) partes.push('MVP');
-  el.textContent = partes.join(' · ');
+  const v = (p) => ($(`${p}-${id}`) || {}).value || '';
+  const n = (p) => Number(v(p)) || 0;
+  $(`sumnum-${id}`).textContent = v('lnum').trim() || '–';
+  $(`sumname-${id}`).textContent = v('lname').trim() || 'Jogador novo';
+  $(`sumpos-${id}`).textContent = v('lpos').trim();
+  const selos = [];
+  if(n('lgols')) selos.push(`<span class="pill pill-gol">${n('lgols')} gol${n('lgols') === 1 ? '' : 's'}</span>`);
+  if(n('lassist')) selos.push(`<span class="pill">${n('lassist')} ast</span>`);
+  if(n('lam')) selos.push(`<span class="pill pill-am" title="Amarelo">${n('lam')}</span>`);
+  if(n('lve')) selos.push(`<span class="pill pill-vm" title="Vermelho">${n('lve')}</span>`);
+  if(n('lgc')) selos.push(`<span class="pill pill-gc">${n('lgc')} contra</span>`);
+  if($(`lmvp-${id}`) && $(`lmvp-${id}`).checked) selos.push('<span class="pill pill-mvp">MVP</span>');
+  el.innerHTML = selos.join('') || '<span class="pill-vazio">sem lances</span>';
 }
 
 /* "Quem jogou?": escolhe do elenco, em vez de digitar nome por nome */

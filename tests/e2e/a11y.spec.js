@@ -219,6 +219,7 @@ test.describe('admin: uso só com teclado', () => {
     await expect(page.getByLabel('Data disponível pra marcar')).toBeVisible();
 
     await page.locator('.match-header', { hasText: '18/11' }).click();
+    await page.locator('#lineup-11 > summary').click();
     await expect(page.getByLabel('Nome do jogador').first()).toBeVisible();
     await expect(page.getByLabel('Número da camisa').first()).toBeVisible();
   });

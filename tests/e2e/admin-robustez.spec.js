@@ -6,6 +6,7 @@ const abrirJogo = async (page) => {
   await page.goto('/admin.html');
   await page.locator('.match-header', { hasText: '18/11' }).click();
   await expect(page.locator('#lineup-11')).toBeVisible();
+  await page.locator('#lineup-11 > summary').click();
 };
 
 test.describe('admin: robustez', () => {

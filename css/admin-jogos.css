@@ -49,25 +49,36 @@
   .lineup-block-title{font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); margin-bottom:10px;}
 
   .lineup-row{
-    background:var(--campo); border:1px solid var(--line); border-radius:12px; padding:8px 10px; margin-bottom:8px;
+    background:var(--campo); border:1px solid var(--line); border-radius:12px; padding:2px 12px; margin-bottom:6px;
   }
   .lineup-row.lineup-nova{border:1.5px dashed var(--ambar);}
   .lineup-row[data-alterado]{border-left:4px solid var(--ambar);}
   .lineup-row input[type=text], .lineup-row input[type=number]{padding:8px; font-size:15px; min-height:44px;}
-  .lr-head{display:grid; grid-template-columns:56px 1fr 40px; gap:6px; margin-bottom:6px;}
+  .lr-sum{display:flex; align-items:center; gap:10px; min-height:56px; padding:6px 0; cursor:pointer; list-style:none;}
+  .lr-sum::-webkit-details-marker{display:none;}
+  .lr-badge{flex:none; display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:50%; background:var(--veludo); color:var(--ambar); font-weight:800; font-size:14px; font-variant-numeric:tabular-nums;}
+  .lr-who{flex:1; min-width:0; text-align:left; display:flex; flex-direction:column; line-height:1.2;}
+  .lr-who b{font-size:15px; overflow-wrap:break-word;}
+  .lr-who small{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px;}
+  .lr-sub{display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; margin-top:2px;}
+  .lr-pills{display:flex; flex-wrap:wrap; gap:4px;}
+  .pill{font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:999px; background:var(--surface-2); color:var(--ink); border:1px solid var(--line);}
+  .pill-gol{background:var(--veludo); color:var(--on-dark); border-color:var(--veludo);}
+  .pill-mvp{background:var(--ambar); color:var(--veludo); border-color:var(--ambar);}
+  .pill-am{background:#F3D567; border-color:#D9B93A;}
+  .pill-vm{background:#B8322A; color:#fff; border-color:#B8322A;}
+  .pill-gc{background:#F7E1DE; border-color:var(--loss);}
+  .pill-vazio{font-size:11px; color:var(--muted);}
+  .lr-chev{flex:none; color:var(--muted); font-size:12px; transition:transform .15s;}
+  .lineup-row[open] .lr-chev{transform:rotate(180deg);}
+  .lr-body{padding:6px 0 4px; border-top:1px dashed var(--line); margin-top:4px;}
+  .lr-head{display:grid; grid-template-columns:56px 1fr; gap:6px; margin:8px 0;}
+  .lr-head .lr-pos{grid-column:1 / -1;}
   .lr-head .lr-name{font-weight:700;}
-  .lr-x{min-height:44px; border:1.5px solid var(--line-strong); border-radius:10px; background:var(--surface); color:var(--loss); font-size:16px; font-weight:700; cursor:pointer; touch-action:manipulation;}
-  .lr-x:hover{background:#F7E1DE;}
-  .lr-stats{display:grid; grid-template-columns:1fr 1fr; gap:6px 10px;}
-  .lr-mais{margin-top:6px;}
-  .lr-mais > summary{cursor:pointer; list-style:none; display:flex; align-items:center; gap:8px; min-height:36px; font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.5px;}
-  .lr-mais > summary::-webkit-details-marker{display:none;}
-  .lr-mais > summary::before{content:"▸"; font-size:11px;}
-  .lr-mais[open] > summary::before{content:"▾";}
-  .lr-resumo{text-transform:none; letter-spacing:0; font-weight:600; color:var(--ink); font-size:12px;}
-  .lr-mais-body{padding:4px 0 2px;}
-  .lr-pos-wrap{margin-bottom:8px; max-width:200px;}
-  .stat-inputs{display:grid; grid-template-columns:repeat(auto-fit, minmax(132px, 1fr)); gap:6px 10px;}
+  .lr-foot{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px;}
+  .lr-del{min-height:40px; padding:0 12px; border:1.5px solid var(--loss); border-radius:10px; background:transparent; color:var(--loss); font-weight:700; font-size:13px; cursor:pointer;}
+  .lr-del:hover{background:#F7E1DE;}
+  .stat-inputs{display:grid; grid-template-columns:repeat(auto-fit, minmax(96px, 1fr)); gap:6px 10px;}
   .stat-cell label{margin:0 0 3px; font-size:11px;}
   .stepper{display:flex; align-items:stretch; gap:4px;}
   .stepper input[type=number]{flex:1; min-width:36px; width:100%; text-align:center; padding:6px 2px; font-weight:700; -moz-appearance:textfield;}

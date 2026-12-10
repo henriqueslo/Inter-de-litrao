@@ -290,6 +290,7 @@ test.describe('admin', () => {
     await page.goto('/admin.html');
     await page.locator('.match-header', { hasText: '18/11' }).click();
 
+    await page.locator('#lineup-11 > summary').click();
     await page.fill('#lname-11', 'fulano <i>teste</i>');
     await page.getByRole('button', { name: 'Salvar ficha' }).click();
 

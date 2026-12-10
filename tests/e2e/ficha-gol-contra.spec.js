@@ -7,6 +7,10 @@ const abrir = async (page, data = '18/11') => {
   await adminSession(page);
   await page.goto('/admin.html');
   await page.locator('.match-header', { hasText: data }).click();
+  if (data === '18/11') {
+    await expect(page.locator('#lineup-11')).toBeVisible();
+    await page.locator('#lineup-11 > summary').click();
+  }
 };
 
 test.describe('ficha técnica: gol contra e conta do placar', () => {
@@ -43,7 +47,6 @@ test.describe('ficha técnica: gol contra e conta do placar', () => {
   test('gol contra de jogador do Inter vai na ficha e conta para o adversário', async ({ page }) => {
     const { calls } = await mockSupabase(page, { admin: true });
     await abrir(page);
-    await page.locator('#mais-11 > summary').click();
     await page.getByRole('button', { name: 'Aumentar gols contra' }).first().click();
     await expect(page.locator('#conta-1')).toContainText('Gol contra de jogadores do Inter: 1');
     await page.getByRole('button', { name: 'Salvar ficha' }).click();
@@ -56,7 +59,6 @@ test.describe('ficha técnica: gol contra e conta do placar', () => {
     await mockSupabase(page, { admin: true });
     await abrir(page);
     await page.fill('#away-1', '0');
-    await page.locator('#mais-11 > summary').click();
     await page.fill('#lgc-11', '1');
     await expect(page.locator('#conta-1')).toContainText('menor que isso');
   });
@@ -91,7 +93,6 @@ test.describe('ficha técnica: edição rápida', () => {
     await mockSupabase(page, { admin: true });
     await abrir(page);
     await expect(page.locator('#lmvp-12')).toBeChecked();
-    await page.locator('#mais-11 > summary').click();
     await page.locator('#lmvp-11').check();
     await expect(page.locator('#resumo-11')).toContainText('MVP');
     await expect(page.locator('#resumo-12')).not.toContainText('MVP');
