@@ -219,7 +219,7 @@ function loginFormHtml(){
 
 async function claimFormHtml(){
   try{
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/roster?user_id=is.null&select=id,name&order=name.asc`, { headers: playerHeaders() });
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/roster_public?vinculado=eq.false&select=id,name&order=name.asc`, { headers: playerHeaders() });
     const rows = await okJson(res);
     const options = rows.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
     return `

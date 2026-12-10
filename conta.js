@@ -38,7 +38,7 @@ async function fetchPlayerSession(){
     const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: playerHeaders() });
     if(!res.ok){ playerToken = null; try{ sessionStorage.removeItem('ilb_player_token'); }catch(e){} return; }
     playerUser = await res.json();
-    const rosterRes = await fetch(`${SUPABASE_URL}/rest/v1/roster?user_id=eq.${playerUser.id}&select=*`, { headers: playerHeaders() });
+    const rosterRes = await fetch(`${SUPABASE_URL}/rest/v1/roster?user_id=eq.${playerUser.id}&select=id,name,position,status,user_id`, { headers: playerHeaders() });
     const rosterRows = await rosterRes.json();
     playerRoster = rosterRows[0] || null;
     playerClaim = null;
@@ -168,7 +168,7 @@ async function renderAccountModalLoggedIn(){
       ? `<div class="modal-msg err" role="status">Seu último pedido (${esc(playerClaim.roster ? playerClaim.roster.name : '')}) não foi aprovado. Confira o nome e peça de novo, ou fale com um admin.</div>` : '';
     let options = '<option value="">Carregando...</option>';
     try{
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/roster?user_id=is.null&select=id,name&order=name.asc`, { headers: playerHeaders() });
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/roster_public?vinculado=eq.false&select=id,name&order=name.asc`, { headers: playerHeaders() });
       const rows = await res.json();
       options = '<option value="">Selecione...</option>' + rows.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
     }catch(e){}

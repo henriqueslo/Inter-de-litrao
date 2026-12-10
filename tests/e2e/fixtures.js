@@ -57,6 +57,7 @@ async function mockSupabase(page, { loggedIn = false, linked = true, fail = fals
     if (url.includes('/rest/v1/lineup_entries')) return json(route, LINEUP);
     // pedidos de vínculo: o do próprio jogador (user_id=eq.) ou a fila de pendentes do admin
     if (url.includes('/rest/v1/roster_claims')) return json(route, url.includes('user_id=eq.') ? (claim ? [claim] : []) : pendingClaims);
+    if (url.includes('/rest/v1/roster_public')) return json(route, [{ id: 1, name: 'Fulano <i>teste</i>', position: 'GOL', vinculado: false }, { id: 2, name: 'Beltrano Silva', position: 'ATA', vinculado: false }]);
     if (url.includes('/rest/v1/roster')) {
       if (url.includes('user_id=eq.')) return json(route, linked ? [MY_ROSTER] : []);
       return json(route, [{ id: 1, name: 'Fulano <i>teste</i>', position: 'GOL', user_id: null }, { id: 2, name: 'Beltrano Silva', position: 'ATA', user_id: null }]);

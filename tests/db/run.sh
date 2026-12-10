@@ -56,6 +56,20 @@ run -c "do \$\$ begin assert not has_function_privilege('authenticated', 'public
 run -f supabase/v2/004-rollback.sql
 run -f supabase/v2/004-rollback.sql
 run -c "do \$\$ begin assert has_function_privilege('authenticated', 'public.claim_roster(bigint)', 'execute'), 'rollback devolve a permissão'; end \$\$;"
+# 4d) F4.3: visão pública do elenco (005) e fechamento da leitura de user_id (006), com rollback
+run -f supabase/v2/005-roster-publico.sql
+run -f supabase/v2/005-roster-publico.sql
+run -f supabase/v2/006-roster-privado.sql
+run -f supabase/v2/006-roster-privado.sql
+run -f tests/db/test-roster-privado.sql
+run -f supabase/v2/006-rollback.sql
+run -f supabase/v2/006-rollback.sql
+run -c "do \$$ begin assert has_table_privilege('anon', 'public.roster', 'select'), 'rollback devolve a leitura'; end \$$;"
+run -f supabase/v2/005-rollback.sql
+run -f supabase/v2/005-rollback.sql
+run -c "do \$$ begin assert to_regclass('public.roster_public') is null; end \$$;"
+run -f supabase/v2/005-roster-publico.sql   # reaplica depois do rollback
+run -f supabase/v2/006-roster-privado.sql
 # 5) rollback com a v2 já usada (caminho do arquivamento com nome repetido) e o ranking continua legível
 run -f supabase/v2/001-rollback.sql
 run -c "do \$\$ begin assert (select count(*) from public.player_stats) > 0; end \$\$;"
