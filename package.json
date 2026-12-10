@@ -4,7 +4,7 @@
   "description": "Site do Inter de Litrão (estático). O package.json existe só para os testes.",
   "scripts": {
     "check": "node tests/check-static.js",
-    "test:unit": "node --test tests/unit",
+    "test:unit": "node --test \"tests/unit/*.test.js\"",
     "test:e2e": "playwright test",
     "test": "npm run check && npm run test:unit && npm run test:e2e"
   },

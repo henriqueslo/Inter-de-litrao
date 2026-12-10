@@ -24,7 +24,7 @@ jobs:
         with:
           node-version: 22
       - run: node tests/check-static.js
-      - run: node --test tests/unit
+      - run: node --test "tests/unit/*.test.js"
 
   e2e:
     name: Testes de ponta a ponta (navegador)
