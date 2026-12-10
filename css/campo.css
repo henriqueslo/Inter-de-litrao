@@ -66,3 +66,4 @@ dialog.sheet .pick-item:hover{background:var(--campo,#F6F7F9);}
 .pick-item[hidden]{display:none;}
 .sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;}
 dialog.sheet .stat-inputs{grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 12px; margin-bottom:10px;}
+.campo-legenda{font-size:12px; color:var(--muted,#464A52); margin:0 0 8px; text-align:center;}

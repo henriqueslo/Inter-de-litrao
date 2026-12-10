@@ -17,23 +17,6 @@ function fmtDate(dateStr){
   return `${dt.getDate()} de ${meses[dt.getMonth()]} de ${dt.getFullYear()} (${dias[dt.getDay()]})`;
 }
 
-function playerRowHtml(p){
-  const badges = [];
-  if(p.gols > 0) badges.push(`<span class="badge-chip">${p.gols} gol${p.gols===1?'':'s'}</span>`);
-  if(p.gols_contra > 0) badges.push(`<span class="badge-chip">${p.gols_contra} gol${p.gols_contra===1?'':'s'} contra</span>`);
-  if(p.assistencias > 0) badges.push(`<span class="badge-chip">${p.assistencias} assist.</span>`);
-  if(p.amarelo > 0) badges.push(`<span class="badge-chip yellow">${p.amarelo} amarelo${p.amarelo===1?'':'s'}</span>`);
-  if(p.vermelho > 0) badges.push(`<span class="badge-chip red">${p.vermelho} vermelho${p.vermelho===1?'':'s'}</span>`);
-  return `<div class="player-row">
-    <div class="num">${p.shirt_number ?? '-'}</div>
-    <div class="info">
-      <div class="name">${esc(p.player_name)} ${p.mvp ? '<span class="badge-chip badge-mvp">MVP</span>' : ''}</div>
-      <div class="pos">${esc(p.position || '')}</div>
-      ${badges.length ? `<div class="badges">${badges.join('')}</div>` : ''}
-    </div>
-  </div>`;
-}
-
 function navBtnHtml(match, direction){
   if(!match){
     return `<div class="nav-btn ${direction} disabled" aria-disabled="true">
@@ -618,36 +601,8 @@ async function init(){
       return;
     }
 
-    const isReserve = p => /reserva|sub/i.test(p.position || '');
-
-    // Ordem tática: GOL → LD → ZAG → LE → VOL → MEI → ATA (subs por último)
-    function positionRank(pos){
-      const p = (pos || '').toLowerCase();
-      if(/gol/.test(p)) return 1;
-      if(/\bld\b|lateral d|alad/.test(p)) return 2;
-      if(/zag/.test(p)) return 3;
-      if(/\ble\b|lateral e|alae/.test(p)) return 4;
-      if(/vol/.test(p)) return 5;
-      if(/mei|\bmeio\b/.test(p)) return 6;
-      if(/ata/.test(p)) return 7;
-      return 8; // posição desconhecida vai pro fim dos titulares
-    }
-    const byPosition = (a,b) => positionRank(a.position) - positionRank(b.position) || (a.shirt_number ?? 99) - (b.shirt_number ?? 99);
-
-    const titulares = lineup.filter(p => !isReserve(p)).sort(byPosition);
-    const reservas = lineup.filter(p => isReserve(p)).sort(byPosition);
-
-
-    let html = '';
-    if(titulares.length){
-      html += '<div class="group-label">Titulares</div>';
-      html += titulares.map(playerRowHtml).join('');
-    }
-    if(reservas.length){
-      html += '<div class="group-label">Banco / Reservas</div>';
-      html += reservas.map(playerRowHtml).join('');
-    }
-    lineupEl.innerHTML = campoPublicoHtml(m, lineup) + html;
+    // a escalação aparece só no campo (formação salva; ficha antiga é encaixada pela posição)
+    lineupEl.innerHTML = campoPublicoHtml(m, lineup);
 
   }catch(e){
     summaryEl.innerHTML = '<p class="error-msg">Não foi possível carregar a ficha técnica agora. Tente novamente em instantes.</p>';
@@ -668,7 +623,8 @@ function campoPublicoHtml(m, lineup){
     const porSlot = {};
     Object.entries(enc.porSlot).forEach(([slot, id]) => { porSlot[slot] = porId.get(id); });
     const banco = enc.banco.map(id => porId.get(id));
-    return '<div class="campo-wrap">' + CAMPO.campoHtml(formacao, porSlot, { interativo: false }) + CAMPO.bancoHtml(banco, { interativo: false }) + '</div>';
+    return '<div class="campo-wrap">' + CAMPO.campoHtml(formacao, porSlot, { interativo: false }) + CAMPO.bancoHtml(banco, { interativo: false }) + '</div>' +
+      '<p class="campo-legenda">⚽ gols · A assistências · ★ craque da partida · GC gol contra · cartões amarelo e vermelho</p>';
   }catch(e){ return ''; }
 }
 
