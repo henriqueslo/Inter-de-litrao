@@ -44,4 +44,14 @@ run -f tests/db/test-v2.sql
 # 5) rollback com a v2 já usada (caminho do arquivamento com nome repetido) e o ranking continua legível
 run -f supabase/v2/001-rollback.sql
 run -c "do \$\$ begin assert (select count(*) from public.player_stats) > 0; end \$\$;"
+# ---- F4.1: integridade (CHECK NOT VALID) — não pode falhar por dado antigo ruim ----
+run -c "insert into matches(date, opponent, home_score, away_score) values (current_date - 400, 'ANTIGO_NEGATIVO', -3, 0);
+        insert into lineup_entries(match_id, player_name, gols) select id, 'ANTIGA_NEGATIVA', -1 from matches where opponent = 'A';"
+run -f supabase/v2/002-integridade.sql
+run -f supabase/v2/002-integridade.sql
+run -f tests/db/test-integridade.sql
+run -f supabase/v2/002-rollback.sql
+run -f supabase/v2/002-rollback.sql
+run -c "do \$\$ begin assert (select count(*) from pg_constraint where conname in ('lineup_entries_numeros_ok','lineup_entries_camisa_ok','matches_placar_ok')) = 0; end \$\$;"
+run -f supabase/v2/002-integridade.sql   # reaplica depois do rollback
 echo "✓ banco ok (migração, testes e ensaio de rollback)"
