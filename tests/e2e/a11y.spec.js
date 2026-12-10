@@ -216,7 +216,7 @@ test.describe('admin: uso só com teclado', () => {
     await page.goto('/admin.html');
     await expect(page.getByLabel('Data', { exact: true })).toBeVisible();
     await expect(page.getByLabel('Gols Inter')).toBeVisible();
-    await expect(page.getByLabel('Data disponível pra marcar')).toBeVisible();
+    await expect(page.getByLabel('Tipo do jogo')).toBeVisible();
 
     await page.locator('.match-header', { hasText: '18/11' }).click();
     await expect(page.locator('#formacao-1')).toBeVisible();

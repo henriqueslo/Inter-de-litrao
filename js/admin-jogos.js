@@ -10,86 +10,247 @@ const expandedMatches = {}; // match_id -> bool
 const $ = (id) => document.getElementById(id);
 
 async function onAdminReady(){
-  await Promise.all([loadMatches(), loadPlayerRoster()]);
+  await Promise.all([loadMatches(), loadPlayerRoster(), carregarPedidos()]);
 }
 
 /* ---------- JOGOS ---------- */
+let FILTRO = 'todos';   // filtro ativo da lista
+let BUSCA = '';         // texto da busca (já normalizado)
+let PEDIDOS = null;     // pedidos de vínculo pendentes (null = ainda não sei)
+const INFO = {};        // match_id -> { fichas, interOk }
+
+const hojeISO = () => new Date().toLocaleDateString('sv-SE'); // AAAA-MM-DD no fuso do aparelho
+const tipoDe = (m) => m.is_folga ? 'folga' : (m.is_open ? 'livre' : 'jogo');
+const TIPO_NOME = { jogo: 'Jogo marcado', livre: 'Data livre', folga: 'Folga' };
+const dataCurta = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+
+/* O que falta fazer neste jogo? */
+function statusDe(m){
+  const tipo = tipoDe(m);
+  const passado = m.date < hojeISO();
+  const temPlacar = m.home_score !== null && m.home_score !== undefined && m.away_score !== null && m.away_score !== undefined;
+  const info = INFO[m.id];
+  const tags = [];
+  if(tipo === 'jogo'){
+    if(!passado) tags.push('proximos');
+    else{
+      if(!temPlacar) tags.push('sem-placar');
+      if(info && info.fichas === 0) tags.push('sem-ficha');
+      if(info && info.interOk === false) tags.push('nao-bate');
+    }
+  }
+  return { tipo, passado, temPlacar, tags };
+}
+
+const PILULAS = {
+  'sem-placar': ['aviso', 'sem placar'],
+  'sem-ficha': ['aviso', 'sem ficha'],
+  'nao-bate': ['erro', 'placar não bate'],
+};
+
+function cabecalhoInner(m){
+  const st = statusDe(m);
+  const isOpen = !!expandedMatches[m.id];
+  const titulo = st.tipo === 'folga' ? 'Folga' : st.tipo === 'livre' ? 'Data disponível' : (m.opponent || 'Sem adversário');
+  const placar = st.temPlacar ? ` · ${m.home_score}x${m.away_score}` : '';
+  const resultado = st.temPlacar && st.tipo === 'jogo'
+    ? (m.home_score > m.away_score ? ['v', 'V', 'Vitória'] : m.home_score === m.away_score ? ['e', 'E', 'Empate'] : ['d', 'D', 'Derrota'])
+    : null;
+  const pilulas = st.tags.filter(t => PILULAS[t]).map(t => `<span class="pilula ${PILULAS[t][0]}">${PILULAS[t][1]}</span>`).join('');
+  const sub = pilulas || (st.tipo === 'jogo' ? (st.passado ? 'Toque para editar e ver a ficha técnica' : 'Próximo jogo · toque para editar') : TIPO_NOME[st.tipo] + ' · toque para editar');
+  return `<span class="date-box">${dataCurta(m.date)}</span>
+      <div class="info">
+        <div class="opp">${esc(titulo)}${placar}</div>
+        <div class="status">${pilulas ? pilulas : esc(sub)}</div>
+      </div>
+      ${resultado ? `<span class="res res-${resultado[0]}" title="${resultado[2]}"><span aria-hidden="true">${resultado[1]}</span><span class="sr-only">${resultado[2]}</span></span>` : ''}
+      <span class="chev ${isOpen ? 'open' : ''}" id="chev-${m.id}">▾</span>`;
+}
+
+function buscaDe(m){
+  const st = statusDe(m);
+  return QL.norm([m.opponent, m.note, dataCurta(m.date), m.date, TIPO_NOME[st.tipo]].filter(Boolean).join(' '));
+}
+
+function matchCardHtml(m){
+  const isOpen = !!expandedMatches[m.id];
+  const st = statusDe(m);
+  return `<div class="match-card" id="match-card-${m.id}" data-id="${m.id}" data-date="${esc(m.date)}" data-tags="${st.tags.join(' ')}" data-busca="${esc(buscaDe(m))}">
+    <div class="match-header" id="mh-${m.id}" role="button" tabindex="0" aria-expanded="${isOpen}" aria-controls="body-${m.id}" data-act="toggle" data-id="${m.id}">
+      ${cabecalhoInner(m)}
+    </div>
+    <div class="match-body ${isOpen ? 'open' : ''}" id="body-${m.id}">
+      ${isOpen ? matchEditPanelHtml(m) : ''}
+    </div>
+  </div>`;
+}
+
+/* Atualiza só os cabeçalhos (sem mexer nos cartões abertos), os selos, os filtros e o painel "Hoje" */
+function atualizarCabecalhos(){
+  MATCHES_CACHE.forEach(m => {
+    const card = $(`match-card-${m.id}`); if(!card) return;
+    const st = statusDe(m);
+    const h = $(`mh-${m.id}`);
+    if(h) h.innerHTML = cabecalhoInner(m);
+    card.dataset.tags = st.tags.join(' ');
+    card.dataset.busca = buscaDe(m);
+    card.dataset.date = m.date;
+  });
+  ordenarEMesear();
+  aplicarFiltro();
+  atualizarHoje();
+}
+
+/* Ordena por data (mais novo primeiro) e põe um título por mês. Só move os cartões: nada do que está aberto se perde. */
+function ordenarEMesear(){
+  const lista = $('matchesList');
+  lista.querySelectorAll('.mes-head').forEach(h => h.remove());
+  const cards = [...lista.querySelectorAll('.match-card')]
+    .sort((a, b) => b.dataset.date.localeCompare(a.dataset.date) || Number(b.dataset.id) - Number(a.dataset.id));
+  cards.forEach(c => lista.appendChild(c));
+  let mes = '';
+  cards.forEach(c => {
+    const m = c.dataset.date.slice(0, 7);
+    if(m === mes) return;
+    mes = m;
+    const h = document.createElement('h3');
+    h.className = 'mes-head';
+    h.textContent = new Date(c.dataset.date + 'T12:00:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    lista.insertBefore(h, c);
+  });
+}
+
+const FILTROS = [
+  ['todos', 'Todos'], ['proximos', 'Próximos'], ['sem-placar', 'Sem placar'], ['sem-ficha', 'Sem ficha'], ['nao-bate', 'Placar não bate'],
+];
+
+function aplicarFiltro(){
+  const lista = $('matchesList');
+  const cards = [...lista.querySelectorAll('.match-card')];
+  const conta = { todos: cards.length };
+  cards.forEach(c => (c.dataset.tags || '').split(' ').filter(Boolean).forEach(t => { conta[t] = (conta[t] || 0) + 1; }));
+  const barra = $('filtros');
+  if(barra.children.length !== FILTROS.length){
+    barra.innerHTML = FILTROS.map(([k, nome]) => `<button type="button" class="chip" data-act="filtro" data-filtro="${k}">${nome} <b></b></button>`).join('');
+  }
+  [...barra.children].forEach(b => { b.setAttribute('aria-pressed', String(b.dataset.filtro === FILTRO)); b.querySelector('b').textContent = conta[b.dataset.filtro] || 0; });
+  let visiveis = 0;
+  cards.forEach(c => {
+    const tags = (c.dataset.tags || '').split(' ');
+    const ok = (FILTRO === 'todos' || tags.includes(FILTRO)) && (!BUSCA || c.dataset.busca.includes(BUSCA));
+    c.hidden = !ok;
+    if(ok) visiveis++;
+  });
+  lista.querySelectorAll('.mes-head').forEach(h => {
+    let n = h.nextElementSibling, algum = false;
+    while(n && !n.classList.contains('mes-head')){ if(n.classList.contains('match-card') && !n.hidden) algum = true; n = n.nextElementSibling; }
+    h.hidden = !algum;
+  });
+  const vazio = $('listaVazia');
+  if(vazio) vazio.hidden = visiveis > 0 || cards.length === 0;
+}
+
+/* ---------- painel "Hoje" ---------- */
+async function carregarPedidos(){
+  try{ PEDIDOS = (await api('roster_claims?status=eq.pendente&select=id')).length; }
+  catch(e){ PEDIDOS = null; }
+  atualizarHoje();
+}
+
+function atualizarHoje(){
+  const el = $('hojePainel'); if(!el) return;
+  const cards = [...document.querySelectorAll('#matchesList .match-card')];
+  const n = (tag) => cards.filter(c => (c.dataset.tags || '').split(' ').includes(tag)).length;
+  const prox = MATCHES_CACHE.filter(m => statusDe(m).tags.includes('proximos')).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const item = (tag, qtd, texto, textoZero) => qtd > 0
+    ? `<button type="button" class="hoje-item pede" data-act="filtro" data-filtro="${tag}"><b>${qtd}</b><span>${texto}</span></button>`
+    : `<div class="hoje-item ok"><b>✓</b><span>${textoZero}</span></div>`;
+  const pedidos = PEDIDOS === null ? '' : PEDIDOS > 0
+    ? `<a class="hoje-item pede" href="admin-elenco.html"><b>${PEDIDOS}</b><span>pedido${PEDIDOS === 1 ? '' : 's'} de vínculo esperando você</span></a>`
+    : '<div class="hoje-item ok"><b>✓</b><span>Nenhum pedido de vínculo pendente</span></div>';
+  const itens = [
+    pedidos,
+    item('sem-placar', n('sem-placar'), `jogo${n('sem-placar') === 1 ? '' : 's'} passado${n('sem-placar') === 1 ? '' : 's'} sem placar`, 'Nenhum jogo passado sem placar'),
+    item('sem-ficha', n('sem-ficha'), `jogo${n('sem-ficha') === 1 ? '' : 's'} sem ficha técnica`, 'Nenhum jogo sem ficha técnica'),
+    item('nao-bate', n('nao-bate'), `placar${n('nao-bate') === 1 ? '' : 'es'} que não bate${n('nao-bate') === 1 ? '' : 'm'} com a ficha`, 'Todos os placares batem com a ficha'),
+  ].join('');
+  const proximo = prox
+    ? `<p class="hoje-prox">Próximo jogo: <b>${dataCurta(prox.date)}</b>${prox.opponent ? ' · ' + esc(prox.opponent) : ''}</p>`
+    : '<p class="hoje-prox">Nenhum jogo marcado pela frente.</p>';
+  el.innerHTML = proximo + `<div class="hoje-grid">${itens}</div>`;
+}
+
+/* ---------- carregar ---------- */
+async function carregarFichas(){
+  try{ return await restAll('lineup_entries?select=*&order=id.asc'); }
+  catch(e){ if(e.expirada) throw e; return null; }
+}
+
+/* Soma as fichas por jogo e devolve os jogos em que o placar não bate */
+function aplicarFichas(rows){
+  Object.keys(INFO).forEach(k => delete INFO[k]);
+  if(!rows) return null;
+  const porJogo = {};
+  rows.forEach(r => { (porJogo[r.match_id] = porJogo[r.match_id] || []).push(r); });
+  const divergencias = [];
+  MATCHES_CACHE.forEach(m => {
+    const lista = porJogo[m.id] || [];
+    const c = QL.conferirPlacar(m, porJogo[m.id]);
+    INFO[m.id] = { fichas: lista.length, interOk: c.interOk };
+    if(c.interOk === false) divergencias.push({ id: m.id, date: m.date, opponent: m.opponent, home_score: m.home_score, golsJogadores: c.golsJogadores, contra: c.golsContraAdv });
+  });
+  return divergencias;
+}
+
+function renderBanner(divergencias){
+  const banner = $('auditBanner');
+  if(divergencias === null){ banner.innerHTML = ''; return; }
+  if(divergencias.length === 0){
+    banner.innerHTML = '<div class="audit-ok">✅ Todos os placares batem com os gols lançados na ficha técnica.</div>';
+    return;
+  }
+  const itemsHtml = divergencias.map(d => {
+    const ficha = d.contra ? `${d.golsJogadores} + ${d.contra} contra` : String(d.golsJogadores);
+    return `<div class="audit-item" role="button" tabindex="0" data-act="go-audit" data-id="${d.id}">
+      <span>${dataCurta(d.date)} · vs ${esc(d.opponent || 'Adversário')}</span>
+      <span><b>Placar: ${d.home_score}</b> · Ficha: ${ficha}</span>
+    </div>`;
+  }).join('');
+  banner.innerHTML = `<div class="audit-banner">
+    <div class="audit-title">⚠️ ${divergencias.length} jogo(s) com gols da ficha técnica diferentes do placar:</div>
+    ${itemsHtml}
+  </div>`;
+}
+
 async function loadMatches(){
   const el = $('matchesList');
   el.innerHTML = '<p class="loading">Carregando...</p>';
   try{
-    MATCHES_CACHE = await api('matches?select=*&order=date.desc');
-    if(MATCHES_CACHE.length === 0){ el.innerHTML = '<p class="loading">Nenhum jogo cadastrado.</p>'; return; }
+    const [jogos, rows] = await Promise.all([api('matches?select=*&order=date.desc'), carregarFichas()]);
+    MATCHES_CACHE = jogos;
+    const divs = aplicarFichas(rows);
     el.classList.remove('loading');
-    el.innerHTML = MATCHES_CACHE.map(m => matchCardHtml(m)).join('');
-    runAudit();
+    if(MATCHES_CACHE.length === 0){ el.innerHTML = '<p class="loading">Nenhum jogo cadastrado.</p>'; atualizarHoje(); return; }
+    el.innerHTML = MATCHES_CACHE.map(m => matchCardHtml(m)).join('') + '<p id="listaVazia" class="loading" hidden>Nenhum jogo com esse filtro. Toque em “Todos” para ver a lista inteira.</p>';
+    renderBanner(divs);
+    atualizarCabecalhos();
   }catch(e){
     if(!e.expirada) el.innerHTML = `<p class="error-msg">${esc(erroTexto(e, 'Erro ao carregar jogos'))}</p>`;
   }
 }
 
+/* Depois de salvar ficha ou jogo: reconta tudo sem recarregar a lista */
 async function runAudit(){
-  const banner = $('auditBanner');
-  try{
-    const rows = await restAll('lineup_entries?select=*&order=id.asc');
-    const fichasPorJogo = {};
-    rows.forEach(r => { (fichasPorJogo[r.match_id] = fichasPorJogo[r.match_id] || []).push(r); });
-
-    const divergencias = [];
-    MATCHES_CACHE.forEach(m => {
-      const c = QL.conferirPlacar(m, fichasPorJogo[m.id]);
-      if(c.interOk === false) divergencias.push({ id: m.id, date: m.date, opponent: m.opponent, home_score: m.home_score, golsJogadores: c.golsJogadores, contra: c.golsContraAdv });
-    });
-
-    if(divergencias.length === 0){
-      banner.innerHTML = '<div class="audit-ok">✅ Todos os placares batem com os gols lançados na ficha técnica.</div>';
-      return;
-    }
-
-    const itemsHtml = divergencias.map(d => {
-      const dt = new Date(d.date + 'T12:00:00');
-      const label = dt.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'});
-      const ficha = d.contra ? `${d.golsJogadores} + ${d.contra} contra` : String(d.golsJogadores);
-      return `<div class="audit-item" role="button" tabindex="0" data-act="go-audit" data-id="${d.id}">
-        <span>${label} · vs ${esc(d.opponent || 'Adversário')}</span>
-        <span><b>Placar: ${d.home_score}</b> · Ficha: ${ficha}</span>
-      </div>`;
-    }).join('');
-
-    banner.innerHTML = `<div class="audit-banner">
-      <div class="audit-title">⚠️ ${divergencias.length} jogo(s) com gols da ficha técnica diferentes do placar:</div>
-      ${itemsHtml}
-    </div>`;
-  }catch(e){
-    banner.innerHTML = '';
-  }
+  const rows = await carregarFichas().catch(() => null);
+  const divs = aplicarFichas(rows);
+  renderBanner(divs);
+  atualizarCabecalhos();
 }
 
 async function goToMatchAudit(matchId){
   if(!expandedMatches[matchId]) await toggleMatch(matchId);
   const card = $(`match-card-${matchId}`);
-  if(card) card.scrollIntoView({behavior:'smooth', block:'start'});
-}
-
-function matchCardHtml(m){
-  const dt = new Date(m.date + 'T12:00:00');
-  const dateLabel = dt.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'});
-  const status = m.is_folga ? 'Folga' : m.is_open ? 'Data disponível' : (m.opponent || 'Sem adversário');
-  const scoreLabel = (m.home_score !== null && m.away_score !== null) ? ` · ${m.home_score}x${m.away_score}` : '';
-  const isOpen = !!expandedMatches[m.id];
-  return `<div class="match-card" id="match-card-${m.id}">
-    <div class="match-header" id="mh-${m.id}" role="button" tabindex="0" aria-expanded="${isOpen}" aria-controls="body-${m.id}" data-act="toggle" data-id="${m.id}">
-      <span class="date-box">${dateLabel}</span>
-      <div class="info">
-        <div class="opp">${esc(status)}${scoreLabel}</div>
-        <div class="status">Toque para editar e ver a ficha técnica</div>
-      </div>
-      <span class="chev ${isOpen?'open':''}" id="chev-${m.id}">▾</span>
-    </div>
-    <div class="match-body ${isOpen?'open':''}" id="body-${m.id}">
-      ${isOpen ? matchEditPanelHtml(m) : ''}
-    </div>
-  </div>`;
+  if(card){ card.hidden = false; card.scrollIntoView({behavior:'smooth', block:'start'}); }
 }
 
 /* Campo numérico com botões − e + (bom para o celular). O número continua digitável. */
@@ -101,9 +262,19 @@ function stepperHtml(id, rotulo, min, max, valor){
   </div>`;
 }
 
+function tipoSelectHtml(id, atual){
+  return `<label for="${id}">Tipo do jogo</label>
+    <select id="${id}">
+      <option value="jogo" ${atual === 'jogo' ? 'selected' : ''}>Jogo marcado</option>
+      <option value="livre" ${atual === 'livre' ? 'selected' : ''}>Data livre (disponível pra marcar)</option>
+      <option value="folga" ${atual === 'folga' ? 'selected' : ''}>Folga (sem jogo)</option>
+    </select>`;
+}
+
 function matchEditPanelHtml(m){
   return `
     <div data-sujo id="medit-${m.id}">
+    ${tipoSelectHtml(`tipo-${m.id}`, tipoDe(m))}
     <label for="opp-${m.id}">Adversário</label>
     <input type="text" id="opp-${m.id}" maxlength="80" value="${esc(m.opponent||'')}">
     <div class="score-inline score-gap">
@@ -115,8 +286,6 @@ function matchEditPanelHtml(m){
       ${stepperHtml(`gc-${m.id}`, 'gol contra do adversário', 0, 30, m.gols_contra_adv ?? 0)}
       <p class="field-hint">Gol que o adversário fez contra si mesmo: conta no placar do Inter, mas não é de nenhum jogador.</p>
     </div>
-    <div class="checkbox-row"><input type="checkbox" id="open-${m.id}" ${m.is_open?'checked':''}> <label for="open-${m.id}" class="label-inline">Disponível pra marcar</label></div>
-    <div class="checkbox-row"><input type="checkbox" id="folga-${m.id}" ${m.is_folga?'checked':''}> <label for="folga-${m.id}" class="label-inline">Folga</label></div>
     <label for="note-${m.id}">Observação</label>
     <input type="text" id="note-${m.id}" maxlength="200" value="${esc(m.note||'')}">
     <div class="row-actions">
@@ -151,14 +320,15 @@ async function toggleMatch(id){
   }
 }
 
-/* Lê e valida os campos do jogo; ids = { opp, home, away, open, folga, note, gc? } (gc só existe ao editar) */
+/* Lê e valida os campos do jogo; ids = { tipo, opp, home, away, note, gc? } (gc só existe ao editar) */
 function lerJogo(ids){
+  const tipo = $(ids.tipo).value;
   const dados = {
     opponent: lerTexto(ids.opp, 'Adversário', 80) || null,
     home_score: lerInt(ids.home, 'Gols Inter', { max: 99 }),
     away_score: lerInt(ids.away, 'Gols do adversário', { max: 99 }),
-    is_open: $(ids.open).checked,
-    is_folga: $(ids.folga).checked,
+    is_open: tipo === 'livre',
+    is_folga: tipo === 'folga',
     note: lerTexto(ids.note, 'Observação', 200) || null,
   };
   if(ids.gc) dados.gols_contra_adv = lerInt(ids.gc, 'Gol contra do adversário', { max: 30, vazio: 0 });
@@ -167,24 +337,34 @@ function lerJogo(ids){
 
 async function addMatch(btn){
   const msgEl = $('matchAddMsg');
+  let body;
   const r = await runAction(btn, msgEl, async () => {
     const date = $('newDate').value;
     if(!date) throw validacao('Escolha uma data.');
-    const body = { date, ...lerJogo({ opp:'newOpp', home:'newHome', away:'newAway', open:'newOpen', folga:'newFolga', note:'newNote' }) };
-    await api('matches', { method: 'POST', body, headers: { Prefer: 'return=representation' } });
+    body = { date, ...lerJogo({ tipo:'newTipo', opp:'newOpp', home:'newHome', away:'newAway', note:'newNote' }) };
+    return await api('matches', { method: 'POST', body, headers: { Prefer: 'return=representation' } });
   }, { erro: 'Erro ao adicionar. Confira se você está logado' });
   if(!r.ok) return;
   msgEl.innerHTML = '<p class="success-msg">Jogo adicionado!</p>';
   ['newDate','newOpp','newHome','newAway','newNote'].forEach(id => { $(id).value = ''; });
-  $('newOpen').checked = false;
-  $('newFolga').checked = false;
-  loadMatches();
+  $('newTipo').value = 'jogo';
+  // entra na lista sem recarregar (não fecha nem perde o que está aberto)
+  const criado = Object.assign({ gols_contra_adv: 0 }, body, Array.isArray(r.valor) ? r.valor[0] : r.valor);
+  const lista = $('matchesList');
+  lista.classList.remove('loading');
+  if(!lista.querySelector('.match-card')) lista.innerHTML = '<p id="listaVazia" class="loading" hidden>Nenhum jogo com esse filtro. Toque em “Todos” para ver a lista inteira.</p>';
+  MATCHES_CACHE.push(criado);
+  INFO[criado.id] = { fichas: 0, interOk: null };
+  lista.insertAdjacentHTML('afterbegin', matchCardHtml(criado));
+  atualizarCabecalhos();
+  const card = $(`match-card-${criado.id}`);
+  if(card){ card.hidden = false; card.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
 }
 
 async function saveMatch(id, btn){
   const msgEl = $(`matchMsg-${id}`);
   const r = await runAction(btn, msgEl, async () => {
-    const body = lerJogo({ opp:`opp-${id}`, home:`home-${id}`, away:`away-${id}`, open:`open-${id}`, folga:`folga-${id}`, note:`note-${id}`, gc:`gc-${id}` });
+    const body = lerJogo({ tipo:`tipo-${id}`, opp:`opp-${id}`, home:`home-${id}`, away:`away-${id}`, note:`note-${id}`, gc:`gc-${id}` });
     await api(`matches?id=eq.${Number(id)}`, { method: 'PATCH', body, headers: { Prefer: 'return=representation' } });
     const m = MATCHES_CACHE.find(x => x.id === id);
     if(m) Object.assign(m, body);
@@ -196,7 +376,12 @@ async function deleteMatch(id){
   if(!await confirmar('Excluir jogo?', '<p>Excluir este jogo <b>e toda a ficha técnica dele</b> da agenda?</p><p>Essa ação não pode ser desfeita.</p>', 'Excluir')) return;
   try{
     await api(`matches?id=eq.${Number(id)}`, { method: 'DELETE' });
-    loadMatches();
+    const card = $(`match-card-${id}`); if(card) card.remove();
+    MATCHES_CACHE = MATCHES_CACHE.filter(m => m.id !== id);
+    delete expandedMatches[id]; delete FICHAS[id]; delete INFO[id];
+    LINEUP_HIST = null;
+    if(!MATCHES_CACHE.length) $('matchesList').innerHTML = '<p class="loading">Nenhum jogo cadastrado.</p>';
+    runAudit();
   }catch(e){
     if(!e.expirada) avisar('Não foi possível excluir', erroTexto(e, 'Erro ao excluir'));
   }
@@ -653,6 +838,10 @@ document.addEventListener('click', (e) => {
   const act = b.dataset.act;
   if(act === 'toggle') toggleMatch(Number(b.dataset.id));
   else if(act === 'go-audit') goToMatchAudit(Number(b.dataset.id));
+  else if(act === 'filtro'){
+    FILTRO = b.dataset.filtro; aplicarFiltro();
+    if(b.closest('.hoje-grid')) $('listaTopo').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
   else if(act === 'add-match') addMatch(b);
   else if(act === 'save-match') saveMatch(Number(b.dataset.id), b);
   else if(act === 'delete-match') deleteMatch(Number(b.dataset.id));
@@ -688,6 +877,7 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('input', (e) => {
+  if(e.target.id === 'busca'){ BUSCA = QL.norm(e.target.value); aplicarFiltro(); return; }
   const id = idDoJogoDe(e.target);
   if(id !== null && FICHAS[id]) atualizarConta(id);
   if(e.target.dataset && e.target.dataset.pickFilter){
