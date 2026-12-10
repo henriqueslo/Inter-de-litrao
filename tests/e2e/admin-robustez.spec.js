@@ -6,6 +6,7 @@ const abrirJogo = async (page) => {
   await page.goto('/admin.html');
   await page.locator('.match-header', { hasText: '18/11' }).click();
   await expect(page.locator('#lineup-11')).toBeVisible();
+  await page.locator('#lineup-11 > summary').click();
 };
 
 test.describe('admin: robustez', () => {
@@ -37,13 +38,13 @@ test.describe('admin: robustez', () => {
     await abrirJogo(page);
 
     await page.fill('#lgols-11', '-3');
-    await page.locator('#lineup-11').getByRole('button', { name: 'Salvar' }).click();
-    await expect(page.locator('#lineupMsg-11')).toContainText('Gols: use um número inteiro de 0 a 50');
+    await page.getByRole('button', { name: 'Salvar ficha' }).click();
+    await expect(page.locator('#lineupMsg-1')).toContainText('Gols: use um número inteiro de 0 a 50');
 
     await page.fill('#lgols-11', '0');
     await page.fill('#lnum-11', '7.5');
-    await page.locator('#lineup-11').getByRole('button', { name: 'Salvar' }).click();
-    await expect(page.locator('#lineupMsg-11')).toContainText('Camisa');
+    await page.getByRole('button', { name: 'Salvar ficha' }).click();
+    await expect(page.locator('#lineupMsg-1')).toContainText('Camisa');
 
     await page.fill('#home-1', '500');
     await page.getByRole('button', { name: 'Salvar jogo' }).first().click();
@@ -55,7 +56,8 @@ test.describe('admin: robustez', () => {
   test('nome do jogador muito longo e vazio são barrados', async ({ page }) => {
     const { calls } = await mockSupabase(page, { admin: true });
     await abrirJogo(page);
-    await page.getByRole('button', { name: /Adicionar jogador/ }).click();
+    await page.locator('#picker-1 > summary').click();
+    await page.getByRole('button', { name: /Adicionar à ficha/ }).click();
     await expect(page.locator('#lineupAddMsg-1')).toContainText('Digite o nome do jogador');
     expect(calls.filter((c) => c.method === 'POST')).toEqual([]);
   });
@@ -75,10 +77,11 @@ test.describe('admin: robustez', () => {
     await page.route('**/rest/v1/lineup_entries?id=eq.11', (route) =>
       route.request().method() === 'PATCH' ? route.fulfill({ status: 400, contentType: 'application/json', body: '{"message":"valor inválido"}' }) : route.fallback());
     await abrirJogo(page);
-    await page.locator('#lineup-11').getByRole('button', { name: 'Salvar' }).click();
-    await expect(page.locator('#lineupMsg-11')).toContainText('Erro ao salvar');
-    await expect(page.locator('#lineupMsg-11')).toContainText('valor inválido');
-    await expect(page.locator('#lineupMsg-11')).not.toContainText('Salvo!');
+    await page.fill('#lgols-11', '1');
+    await page.getByRole('button', { name: 'Salvar ficha' }).click();
+    await expect(page.locator('#lineupMsg-1')).toContainText('Erro ao salvar');
+    await expect(page.locator('#lineupMsg-1')).toContainText('valor inválido');
+    await expect(page.locator('#lineupMsg-1')).not.toContainText('Ficha salva');
   });
 
   test('marca alteração não salva e limpa depois de salvar', async ({ page }) => {
@@ -88,8 +91,8 @@ test.describe('admin: robustez', () => {
     await expect(linha).not.toHaveAttribute('data-alterado', '1');
     await page.fill('#lgols-11', '2');
     await expect(linha).toHaveAttribute('data-alterado', '1');
-    await linha.getByRole('button', { name: 'Salvar' }).click();
-    await expect(page.locator('#lineupMsg-11')).toContainText('Salvo!');
+    await page.getByRole('button', { name: 'Salvar ficha' }).click();
+    await expect(page.locator('#lineupMsg-1')).toContainText('Ficha salva');
     await expect(linha).not.toHaveAttribute('data-alterado', '1');
   });
 
@@ -97,7 +100,7 @@ test.describe('admin: robustez', () => {
     await mockSupabase(page, { admin: true });
     // jogo 1 tem placar 3: 1000 fichas com 0 gols na 1ª página + 3 gols na 2ª. Sem paginar, a auditoria acusaria erro.
     const faixas = [];
-    await page.route('**/rest/v1/lineup_entries?select=match_id,gols*', (route) => {
+    await page.route('**/rest/v1/lineup_entries?select=*&order=id.asc', (route) => {
       const range = route.request().headers()['range'] || '';
       faixas.push(range);
       const pagina1 = Array.from({ length: 1000 }, () => ({ match_id: 99, gols: 0 }));

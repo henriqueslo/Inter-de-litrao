@@ -82,3 +82,29 @@ test('auditoria encontra os problemas conhecidos', () => {
   assert.ok(a.elencoSemFicha.some(e => e.nome === 'Pedro Henrique'));
   assert.equal(a.poucosJogadores.length, 2);
 });
+
+test('conferirPlacar: gol contra do adversário entra no placar do Inter, sem jogador', () => {
+  const fichas = [{ gols: 2 }, { gols: 1 }, { gols: 0 }];
+  assert.deepEqual(
+    (({ interOk, esperadoInter }) => ({ interOk, esperadoInter }))(QL.conferirPlacar({ home_score: 4, away_score: 1, gols_contra_adv: 1 }, fichas)),
+    { interOk: true, esperadoInter: 4 });
+  assert.equal(QL.conferirPlacar({ home_score: 4, away_score: 1 }, fichas).interOk, false, 'sem o gol contra o placar não bate');
+  assert.equal(QL.conferirPlacar({ home_score: null, away_score: null }, fichas).interOk, null, 'sem placar não audita');
+});
+
+test('conferirPlacar: gol contra de jogador do Inter conta no placar do adversário', () => {
+  const fichas = [{ gols: 1, gols_contra: 1 }, { gols: 0, gols_contra: 1 }];
+  assert.equal(QL.conferirPlacar({ home_score: 1, away_score: 2 }, fichas).adversarioOk, true);
+  assert.equal(QL.conferirPlacar({ home_score: 1, away_score: 1 }, fichas).adversarioOk, false, 'adversário não pode ter menos que os gols contra');
+  assert.equal(QL.conferirPlacar({ home_score: 1, away_score: 1 }, [{ gols: 1 }]).adversarioOk, true);
+});
+
+test('auditar: gol contra do adversário não vira divergência', () => {
+  const partidas = [{ id: 1, date: '2026-11-18', opponent: 'X', home_score: 3, away_score: 0, gols_contra_adv: 1 }];
+  const fichas = [{ id: 1, match_id: 1, player_name: 'Antônio', gols: 2, roster_id: 1 }];
+  const resolver = QL.criarResolvedor(elenco, []);
+  const a = QL.auditar({ elenco, fichas, partidas, resolver });
+  assert.equal(a.golsDiferentes.length, 0);
+  const b = QL.auditar({ elenco, fichas, partidas: [{ ...partidas[0], gols_contra_adv: 0 }], resolver });
+  assert.equal(b.golsDiferentes.length, 1);
+});

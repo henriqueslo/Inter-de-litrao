@@ -26,6 +26,25 @@
     return prev[n];
   }
 
+  /* ---------- conferência do placar com a ficha ----------
+     Placar do Inter = gols dos jogadores + gol contra do ADVERSÁRIO.
+     Placar do adversário >= gols contra de jogadores do Inter (o resto são gols dele que a ficha não registra). */
+  const n0 = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+  function conferirPlacar(partida, fichas) {
+    const lista = fichas || [];
+    const golsJogadores = lista.reduce((s, f) => s + n0(f.gols), 0);
+    const golsContraAdv = n0(partida && partida.gols_contra_adv);
+    const golsContraInter = lista.reduce((s, f) => s + n0(f.gols_contra), 0);
+    const esperadoInter = golsJogadores + golsContraAdv;
+    const home = partida && partida.home_score != null ? n0(partida.home_score) : null;
+    const away = partida && partida.away_score != null ? n0(partida.away_score) : null;
+    return {
+      golsJogadores, golsContraAdv, golsContraInter, esperadoInter, home, away,
+      interOk: home == null ? null : home === esperadoInter,
+      adversarioOk: away == null ? null : away >= golsContraInter,
+    };
+  }
+
   /* ---------- resolução ficha -> jogador (espelha unif_resolver) ---------- */
   function criarResolvedor(elenco, aliases) {
     const ativos = new Map();
@@ -153,8 +172,8 @@
     partidas.forEach(m => {
       if (m.home_score == null) return;
       const lista = porJogo.get(m.id) || [];
-      const golsFicha = lista.reduce((s, f) => s + (f.gols || 0), 0);
-      if (golsFicha !== m.home_score) golsDiferentes.push({ ...quando(m.id), placar: m.home_score, ficha: golsFicha });
+      const c = conferirPlacar(m, lista);
+      if (c.interOk === false) golsDiferentes.push({ ...quando(m.id), placar: m.home_score, ficha: c.golsJogadores, contra: c.golsContraAdv });
       if (lista.length < 8) poucosJogadores.push({ ...quando(m.id), fichas: lista.length });
     });
 
@@ -183,6 +202,6 @@
     };
   }
 
-  const API = { sqlKey, norm, levenshtein, criarResolvedor, pontuar, nomesSoltos, sugerir, posicaoCanonica, auditar, POSICOES };
+  const API = { conferirPlacar, sqlKey, norm, levenshtein, criarResolvedor, pontuar, nomesSoltos, sugerir, posicaoCanonica, auditar, POSICOES };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.QL = API;
 })(typeof window !== 'undefined' ? window : globalThis);

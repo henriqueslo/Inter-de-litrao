@@ -74,6 +74,12 @@ Ordem de desfazer: **006 primeiro, depois 005**.
 - `supabase/v2/006-rollback.sql`: visitante volta a ler a tabela `roster` inteira (como antes). Use se alguma página pública der "permission denied" ao carregar o elenco.
 - `supabase/v2/005-rollback.sql`: remove a view `roster_public`. Só rode depois do 006-rollback, ou o site novo perde a lista de nomes livres.
 
+### 4.1e Rollback do gol contra (migração 007)
+
+- A 007 só **acrescenta** duas colunas (`matches.gols_contra_adv` e `lineup_entries.gols_contra`, padrão 0). Aplique **antes** de publicar o código novo do admin: sem as colunas, "Salvar jogo" e "Salvar ficha" mostram "o banco ainda não tem as colunas de gol contra".
+- `supabase/v2/007-rollback.sql`: copia os gols contra já lançados para o schema `v2_arquivo` e remove as colunas. Gols, placares e o resto da ficha não são tocados.
+- Se desfizer só o banco, volte também o código do site (`git revert -m 1` do PR), senão o admin tenta gravar as colunas removidas.
+
 ### 4.2 Restaurar dados do backup (último recurso)
 
 As cópias estão em `backup_20261210`. Restaure **só o que estragou**, sem truncar nada:

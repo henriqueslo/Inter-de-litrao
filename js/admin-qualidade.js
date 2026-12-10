@@ -19,8 +19,8 @@ function aviso(texto, tipo){
 async function carregar(){
   const [elenco, partidas, fichas] = await Promise.all([
     restAll('roster?select=id,name,position&order=name.asc'),
-    restAll('matches?select=id,date,opponent,home_score,away_score&order=date.asc'),
-    restAll('lineup_entries?select=id,match_id,player_name,shirt_number,position,gols,assistencias,roster_id&order=id.asc'),
+    restAll('matches?select=*&order=date.asc'),
+    restAll('lineup_entries?select=*&order=id.asc'),
   ]);
   S.elenco = elenco; S.partidas = partidas; S.fichas = fichas;
 
@@ -201,7 +201,7 @@ function renderQualidade(){
       d.fichas.map(f => `<span class="chip">${esc(f.nome)} ${f.camisa != null ? '#' + f.camisa : ''} ${esc(f.posicao || '')}</span>${
         f.roster_id != null && !S.semMigracao ? `<button type="button" class="btn btn-outline-dark btn-sm" data-act="soltar" data-ficha="${f.id}" data-desc="${esc(f.nome)}">Soltar vínculo</button> ` : ''}`).join('')}</div>`,
       'Se forem duas pessoas, "Soltar vínculo" desliga a ficha do jogador do elenco (o nome e os números da ficha não mudam). Se for uma pessoa só, corrija a ficha em Jogos.') +
-    grupo('Gols da ficha diferentes do placar', a.golsDiferentes, g => `<div class="item-q">${quando(g)}: placar <b>${g.placar}</b>, ficha <b>${g.ficha}</b></div>`, 'Corrija em Jogos (placar ou gols da ficha).') +
+    grupo('Gols da ficha diferentes do placar', a.golsDiferentes, g => `<div class="item-q">${quando(g)}: placar <b>${g.placar}</b>, ficha <b>${g.ficha}</b>${g.contra ? ` + <b>${g.contra}</b> gol(s) contra do adversário` : ''}</div>`, 'Corrija em Jogos (placar ou gols da ficha).') +
     grupo('Camisa repetida no mesmo jogo', a.camisaRepetida, c => `<div class="item-q">${quando(c)}: #${c.camisa} usada por ${esc(c.nomes.join(' e '))}</div>`) +
     grupo('Jogos com poucas fichas (menos de 8)', a.poucosJogadores, j => `<div class="item-q">${quando(j)}: ${plural(j.fichas, 'ficha', 'fichas')}</div>`) +
     grupo('Posições escritas de jeitos diferentes', a.posicaoForaPadrao, p => `<div class="item-q"><b>${p.canonica}</b>: ${p.variantes.map(v => `<span class="chip">${esc(v.texto)} ×${v.qtd}</span>`).join('')}</div>`, 'Só informativo: nada é alterado. A sigla à esquerda é o padrão sugerido.') +

@@ -18,6 +18,7 @@
 .summary-body .score{font-family:var(--font-display); font-size:48px; line-height:1; white-space:nowrap; display:block; font-variant-numeric:tabular-nums;}
 .summary-footer{margin-top:var(--s2);}
 .summary-footer .result-tag{font-size:13px; padding:4px 14px;}
+.summary-body .gc-note{font-size:13px; color:var(--muted); margin-top:var(--s2);}
 .summary-body .venue{font-size:13px; color:var(--muted); margin-top:var(--s4);}
 .share-wrap{margin-top:var(--s5); padding-top:var(--s4); border-top:1px solid var(--line);}
 #shareMsg{font-size:13px; color:var(--muted); margin-top:var(--s2); min-height:1.2em;}
