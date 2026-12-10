@@ -3,8 +3,51 @@ let ROSTER_CACHE = [];
 const $ = (id) => document.getElementById(id);
 
 async function onAdminReady(){
+  await loadClaims();
   await loadRoster();
   await loadLineupNames();
+}
+
+/* ---------- PEDIDOS DE VÍNCULO (jogador pede, admin aprova) ---------- */
+let CLAIMS = [];
+async function loadClaims(){
+  const el = $('claimsList');
+  try{
+    CLAIMS = await api('roster_claims?status=eq.pendente&select=id,email,created_at,roster_id,roster(name)&order=created_at.asc');
+    $('claimsCount').textContent = CLAIMS.length;
+    if(!CLAIMS.length){ el.className = ''; el.innerHTML = '<p class="muted-note">Nenhum pedido aguardando.</p>'; return; }
+    el.className = '';
+    el.innerHTML = CLAIMS.map(c => `<div class="player-item" id="claim-${c.id}">
+      <div class="info">
+        <div><b>${esc(c.roster ? c.roster.name : '?')}</b> <span style="color:#5c5646; font-size:12.5px;">pedido por ${esc(c.email || 'e-mail não informado')} em ${esc(new Date(c.created_at).toLocaleString('pt-BR'))}</span></div>
+        <div class="row-actions" style="margin-top:8px;">
+          <button class="btn btn-ouro btn-sm" data-act="claim-ok" data-id="${c.id}">Aprovar</button>
+          <button class="btn btn-outline btn-sm" data-act="claim-no" data-id="${c.id}">Recusar</button>
+        </div>
+        <div id="claimmsg-${c.id}"></div>
+      </div>
+    </div>`).join('');
+  }catch(e){
+    if(e.expirada) return;
+    $('claimsCount').textContent = '?';
+    el.className = '';
+    el.innerHTML = (e.status === 404 || e.status === 400)
+      ? '<p class="muted-note">A migração do vínculo com aprovação ainda não foi aplicada no banco (supabase/v2/003-vinculo-aprovado.sql).</p>'
+      : '<p class="error-msg">Erro ao carregar os pedidos.</p>';
+  }
+}
+
+async function decidirPedido(id, aprovar){
+  const c = CLAIMS.find(x => x.id === id);
+  const nome = c && c.roster ? c.roster.name : 'esse nome';
+  const quem = c && c.email ? c.email : 'essa conta';
+  const corpo = aprovar
+    ? `<p>Vincular <b>${esc(quem)}</b> ao nome <b>${esc(nome)}</b>?</p><p>Essa pessoa passa a poder votar no craque das partidas. Outros pedidos pelo mesmo nome serão recusados. Dá para desvincular depois.</p>`
+    : `<p>Recusar o pedido de <b>${esc(quem)}</b> para o nome <b>${esc(nome)}</b>?</p><p>A pessoa vê que não foi aprovado e pode pedir de novo.</p>`;
+  if(!await confirmar(aprovar ? 'Aprovar vínculo?' : 'Recusar pedido?', corpo, aprovar ? 'Aprovar' : 'Recusar')) return;
+  const r = await runAction(null, $(`claimmsg-${id}`), () => rpc(aprovar ? 'aprovar_vinculo' : 'recusar_vinculo', { p_claim_id: id }),
+    { erro: aprovar ? 'Erro ao aprovar' : 'Erro ao recusar' });
+  if(r.ok){ await loadClaims(); await loadRoster(); }
 }
 
 /* ---------- NOMES DAS FICHAS TÉCNICAS (unificação) ---------- */
@@ -277,6 +320,8 @@ document.addEventListener('click', (e) => {
   else if(act === 'save-player') savePlayer(Number(b.dataset.id), b);
   else if(act === 'delete-player') deletePlayer(Number(b.dataset.id));
   else if(act === 'unlink') unlinkAccount(Number(b.dataset.id));
+  else if(act === 'claim-ok') decidirPedido(Number(b.dataset.id), true);
+  else if(act === 'claim-no') decidirPedido(Number(b.dataset.id), false);
   else if(act === 'add-player') addPlayer(b);
 });
 document.getElementById('searchBox').addEventListener('input', renderRoster);

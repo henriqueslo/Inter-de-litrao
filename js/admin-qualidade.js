@@ -160,7 +160,7 @@ function renderFeitas(){
   const legadoHtml = [...legado.values()].map(x => `<div class="feita"><div class="txt"><b>${esc(x.nome)}</b> → ${esc(x.jogador)}<small>${plural(x.n, 'ficha ligada', 'fichas ligadas')} pela tela antiga</small></div></div>`).join('');
 
   const hist = S.log.slice(0, 15).map(l => {
-    const t = { unificar: 'Unificou ' + (l.detalhes.alias || '') + ' → ' + (l.detalhes.roster_name || ''), vincular_ficha: 'Corrigiu a ficha de ' + (l.detalhes.player_name || ''), nao_e_a_mesma: 'Marcou que ' + (l.detalhes.nome || '') + ' é outra pessoa', desfazer: 'Desfez uma ação' }[l.acao] || l.acao;
+    const t = { unificar: 'Unificou ' + (l.detalhes.alias || '') + ' → ' + (l.detalhes.roster_name || ''), vincular_ficha: 'Corrigiu a ficha de ' + (l.detalhes.player_name || ''), nao_e_a_mesma: 'Marcou que ' + (l.detalhes.nome || '') + ' é outra pessoa', desfazer: 'Desfez uma ação', aprovar_vinculo: 'Aprovou o vínculo de ' + (l.detalhes.email || 'uma conta') + ' com ' + (l.detalhes.roster_name || ''), recusar_vinculo: 'Recusou o pedido de ' + (l.detalhes.email || 'uma conta') + ' para ' + (l.detalhes.roster_name || '') }[l.acao] || l.acao;
     return `<div class="feita ${l.desfeita_em ? 'desfeita' : ''}"><div class="txt">${esc(t)}<small>${dataBR(l.at)}${l.desfeita_em ? ' · desfeita' : ''}</small></div></div>`;
   }).join('');
 

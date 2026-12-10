@@ -41,6 +41,21 @@ end \$\$;"
 # 4) aplica de novo e roda os testes da v2
 run -f supabase/v2/001-unificacao-v2.sql
 run -f tests/db/test-v2.sql
+# 4b) F4.2: vínculo com aprovação (precisa da 001 aplicada). Desfaz a 003 antes da 001.
+run -f supabase/v2/003-vinculo-aprovado.sql
+run -f supabase/v2/003-vinculo-aprovado.sql
+run -f tests/db/test-vinculo.sql
+run -f supabase/v2/003-rollback.sql
+run -f supabase/v2/003-rollback.sql
+run -c "do \$\$ begin assert to_regclass('public.roster_claims') is null and to_regprocedure('public.aprovar_vinculo(bigint)') is null; assert (select count(*) from information_schema.tables where table_schema = 'v2_arquivo' and table_name like 'roster_claims\_%') >= 1; end \$\$;"
+run -f supabase/v2/003-vinculo-aprovado.sql   # reaplica depois do rollback
+# 4c) F4.2 passo B: fecha a porta antiga (claim_roster) e desfaz
+run -f supabase/v2/004-fecha-claim-roster.sql
+run -f supabase/v2/004-fecha-claim-roster.sql
+run -c "do \$\$ begin assert not has_function_privilege('authenticated', 'public.claim_roster(bigint)', 'execute') and not has_function_privilege('anon', 'public.claim_roster(bigint)', 'execute'), 'claim_roster fechada'; end \$\$;"
+run -f supabase/v2/004-rollback.sql
+run -f supabase/v2/004-rollback.sql
+run -c "do \$\$ begin assert has_function_privilege('authenticated', 'public.claim_roster(bigint)', 'execute'), 'rollback devolve a permissão'; end \$\$;"
 # 5) rollback com a v2 já usada (caminho do arquivamento com nome repetido) e o ranking continua legível
 run -f supabase/v2/001-rollback.sql
 run -c "do \$\$ begin assert (select count(*) from public.player_stats) > 0; end \$\$;"

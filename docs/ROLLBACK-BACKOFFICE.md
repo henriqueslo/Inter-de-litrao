@@ -59,6 +59,14 @@ node tools/verificar-historico.js --ignorar=player_stats
 
 SQL Editor: rode `supabase/v2/002-rollback.sql`. Remove só as três regras CHECK (`lineup_entries_numeros_ok`, `lineup_entries_camisa_ok`, `matches_placar_ok`). Nenhum dado é tocado. Use se o admin passar a recusar salvamentos legítimos.
 
+### 4.1c Rollback do vínculo com aprovação (migrações 003 e 004)
+
+Ordem de desfazer: **004 primeiro, depois 003**.
+
+- `supabase/v2/004-rollback.sql`: devolve a permissão de `claim_roster` (vínculo instantâneo como antes). Use se jogadores não conseguirem pedir vínculo.
+- `supabase/v2/003-rollback.sql`: remove as funções `solicitar_vinculo`, `cancelar_vinculo`, `aprovar_vinculo`, `recusar_vinculo` e copia a tabela `roster_claims` para o schema `v2_arquivo` antes de tirá-la de `public`. Vínculos já aprovados (`roster.user_id`) **não** são desfeitos; para desfazer um, use "Desvincular" no admin Elenco.
+- Se desfizer só o banco, volte também o código do site (`git revert -m 1` do PR), senão o botão "Pedir vínculo" dará erro.
+
 ### 4.2 Restaurar dados do backup (último recurso)
 
 As cópias estão em `backup_20261210`. Restaure **só o que estragou**, sem truncar nada:

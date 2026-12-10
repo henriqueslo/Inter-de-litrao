@@ -25,10 +25,11 @@ const json = (route, body, status = 200) =>
 
 /**
  * Liga o Supabase de mentira.
- * opções: loggedIn (jogador com sessão), linked (conta vinculada ao elenco), fail (todas as chamadas dão erro 500)
+ * opções: loggedIn (jogador com sessão), linked (conta vinculada ao elenco), fail (todas as chamadas dão erro 500),
+ * claim (último pedido de vínculo do jogador), pendingClaims (fila que o admin vê)
  * devolve { calls } com as chamadas de escrita (POST/PATCH) para os testes conferirem.
  */
-async function mockSupabase(page, { loggedIn = false, linked = true, fail = false, admin = false, statsView = true } = {}) {
+async function mockSupabase(page, { loggedIn = false, linked = true, fail = false, admin = false, statsView = true, claim = null, pendingClaims = [] } = {}) {
   const calls = [];
   await page.route('**/*.supabase.co/**', async (route) => {
     const req = route.request();
@@ -54,6 +55,8 @@ async function mockSupabase(page, { loggedIn = false, linked = true, fail = fals
     }
     if (url.includes('/rest/v1/player_stats')) return statsView ? json(route, STATS) : json(route, { message: 'relation does not exist' }, 404);
     if (url.includes('/rest/v1/lineup_entries')) return json(route, LINEUP);
+    // pedidos de vínculo: o do próprio jogador (user_id=eq.) ou a fila de pendentes do admin
+    if (url.includes('/rest/v1/roster_claims')) return json(route, url.includes('user_id=eq.') ? (claim ? [claim] : []) : pendingClaims);
     if (url.includes('/rest/v1/roster')) {
       if (url.includes('user_id=eq.')) return json(route, linked ? [MY_ROSTER] : []);
       return json(route, [{ id: 1, name: 'Fulano <i>teste</i>', position: 'GOL', user_id: null }, { id: 2, name: 'Beltrano Silva', position: 'ATA', user_id: null }]);

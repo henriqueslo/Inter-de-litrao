@@ -42,6 +42,12 @@
     <button class="btn btn-outline btn-sm" type="button" data-act="logout">Sair</button>
   </div>
 
+  <div class="card" id="claimsCard">
+    <div style="font-weight:700; margin-bottom:4px;">Pedidos de vínculo <span class="status-tag" id="claimsCount">0</span></div>
+    <p style="font-size:12.5px; color:#5c5646; margin:0 0 10px;">Jogadores que pediram para ligar a conta a um nome do elenco. Confira se o e-mail é mesmo da pessoa antes de aprovar: aprovar libera o voto do craque.</p>
+    <div id="claimsList" class="loading">Carregando...</div>
+  </div>
+
   <div class="card" id="addCard" data-sujo>
     <div style="font-weight:700; margin-bottom:8px;">Adicionar atleta</div>
     <label for="newName">Nome</label>

@@ -22,6 +22,7 @@ let playerToken = null;
 try{ playerToken = sessionStorage.getItem('ilb_player_token'); }catch(e){}
 let playerUser = null;
 let playerRoster = null;
+let playerClaim = null;   // último pedido de vínculo desta conta (quando ainda não há vínculo)
 
 function playerHeaders(){
   return {
@@ -40,6 +41,13 @@ async function fetchPlayerSession(){
     const rosterRes = await fetch(`${SUPABASE_URL}/rest/v1/roster?user_id=eq.${playerUser.id}&select=*`, { headers: playerHeaders() });
     const rosterRows = await rosterRes.json();
     playerRoster = rosterRows[0] || null;
+    playerClaim = null;
+    if(!playerRoster){
+      try{
+        const cr = await fetch(`${SUPABASE_URL}/rest/v1/roster_claims?user_id=eq.${playerUser.id}&select=id,status,roster_id,created_at,roster(name)&order=created_at.desc&limit=1`, { headers: playerHeaders() });
+        if(cr.ok) playerClaim = (await cr.json())[0] || null;
+      }catch(e){ /* tabela ainda não existe: segue sem pedido */ }
+    }
   }catch(e){ /* segue sem sessão */ }
 }
 
@@ -125,8 +133,39 @@ function renderSignupModalForm(){
   `;
 }
 
+/* Mensagem de erro de uma função do banco (RPC) */
+async function erroRpc(res, padrao){
+  try{ const j = await res.json(); if(j && j.message) return j.message; }catch(e){}
+  return padrao;
+}
+
+/* Pede o vínculo da conta a um nome do elenco (um admin aprova depois) */
+async function pedirVinculo(rosterId){
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/solicitar_vinculo`, {
+    method: 'POST', headers: playerHeaders(), body: JSON.stringify({ p_roster_id: Number(rosterId) })
+  });
+  if(!res.ok) throw new Error(await erroRpc(res, 'Não foi possível enviar o pedido.'));
+}
+
+async function cancelarPedidoVinculo(){
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/cancelar_vinculo`, { method: 'POST', headers: playerHeaders(), body: '{}' });
+  if(!res.ok) throw new Error(await erroRpc(res, 'Não foi possível cancelar o pedido.'));
+}
+
 async function renderAccountModalLoggedIn(){
+  if(!playerRoster && playerClaim && playerClaim.status === 'pendente'){
+    document.getElementById('accountModalBody').innerHTML = `
+      <div class="modal-title" id="accountModalTitle">Pedido enviado</div>
+      <div class="modal-sub">Você pediu para vincular a conta ao nome <b>${esc(playerClaim.roster ? playerClaim.roster.name : '')}</b>. Assim que um admin aprovar, você já pode votar.</div>
+      <div id="modalMsg" class="modal-msg" role="status" aria-live="polite"></div>
+      <div class="row-actions" style="margin-top:10px;"><button class="btn btn-outline" onclick="modalCancelClaim()">Cancelar pedido</button></div>
+      <button type="button" class="modal-toggle" onclick="modalLogout()">Sair</button>
+    `;
+    return;
+  }
   if(!playerRoster){
+    const recusado = playerClaim && playerClaim.status === 'recusado'
+      ? `<div class="modal-msg err" role="status">Seu último pedido (${esc(playerClaim.roster ? playerClaim.roster.name : '')}) não foi aprovado. Confira o nome e peça de novo, ou fale com um admin.</div>` : '';
     let options = '<option value="">Carregando...</option>';
     try{
       const res = await fetch(`${SUPABASE_URL}/rest/v1/roster?user_id=is.null&select=id,name&order=name.asc`, { headers: playerHeaders() });
@@ -135,10 +174,11 @@ async function renderAccountModalLoggedIn(){
     }catch(e){}
     document.getElementById('accountModalBody').innerHTML = `
       <div class="modal-title" id="accountModalTitle">Falta vincular seu nome</div>
-      <div class="modal-sub">Escolha quem você é no elenco pra liberar sua conta.</div>
+      <div class="modal-sub">Escolha quem você é no elenco. Um admin confirma o pedido antes de liberar o voto.</div>
+      ${recusado}
       <label for="modalClaimRosterId">Seu nome no elenco</label>
       <select id="modalClaimRosterId">${options}</select>
-      <div class="row-actions" style="margin-top:10px;"><button class="btn btn-ouro" onclick="modalClaimSubmit()">Vincular</button></div>
+      <div class="row-actions" style="margin-top:10px;"><button class="btn btn-ouro" onclick="modalClaimSubmit()">Pedir vínculo</button></div>
       <div id="modalMsg" class="modal-msg" role="status" aria-live="polite"></div>
       <button type="button" class="modal-toggle" onclick="modalLogout()">Sair</button>
     `;
@@ -203,20 +243,21 @@ async function modalClaimSubmit(){
   const msgEl = document.getElementById('modalMsg');
   if(!rosterId){ msgEl.textContent = 'Selecione seu nome.'; msgEl.className = 'modal-msg err'; return; }
   try{
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/claim_roster`, {
-      method: 'POST',
-      headers: { ...playerHeaders(), Prefer: 'return=representation' },
-      body: JSON.stringify({ target_roster_id: Number(rosterId) })
-    });
-    if(!res.ok){ msgEl.textContent = 'Erro ao vincular. Esse nome pode já estar em uso.'; msgEl.className = 'modal-msg err'; return; }
+    await pedirVinculo(rosterId);
     location.reload();
   }catch(e){
-    msgEl.textContent = 'Erro de conexão.'; msgEl.className = 'modal-msg err';
+    msgEl.textContent = e.message && !/fetch|network/i.test(e.message) ? e.message : 'Erro de conexão.'; msgEl.className = 'modal-msg err';
   }
 }
 
+async function modalCancelClaim(){
+  const msgEl = document.getElementById('modalMsg');
+  try{ await cancelarPedidoVinculo(); location.reload(); }
+  catch(e){ msgEl.textContent = e.message || 'Erro de conexão.'; msgEl.className = 'modal-msg err'; }
+}
+
 function modalLogout(){
-  playerToken = null; playerUser = null; playerRoster = null;
+  playerToken = null; playerUser = null; playerRoster = null; playerClaim = null;
   try{ sessionStorage.removeItem('ilb_player_token'); }catch(e){}
   location.reload();
 }
