@@ -4,6 +4,7 @@
 //  3) páginas de admin têm noindex
 //  4) nenhuma chave secreta (service_role) no repositório
 //  5) nenhuma fonte/estilo/script carregado de terceiros (Google Fonts etc.)
+//  6) páginas de admin sem handlers inline e sem script-src unsafe-inline
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -36,6 +37,12 @@ for (const f of files) {
     [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].forEach((m, i) => syntax(m[1], `${rel} (script inline ${i + 1})`));
     if (!/http-equiv="Content-Security-Policy"/.test(html)) fail(`${rel}: falta a política de segurança (CSP)`);
     if (/^admin/.test(path.basename(f)) && !/name="robots"[^>]*noindex/.test(html)) fail(`${rel}: falta noindex`);
+  }
+  // admin: sem handlers inline (onclick=...) e sem script inline permitido pela política de segurança
+  if (/^(admin[\w-]*\.html|js[\\/]admin-[\w-]+\.js)$/.test(rel)) {
+    const txt = fs.readFileSync(f, 'utf8');
+    if (/\son[a-z]+\s*=\s*["']/i.test(txt)) fail(`${rel}: handler inline (onclick=...); use data-act + delegação de eventos`);
+    if (rel.endsWith('.html') && /script-src[^;"]*unsafe-inline/.test(txt)) fail(`${rel}: a política de segurança não pode liberar script inline`);
   }
   if (/\.(html|css|js)$/.test(f) && !rel.startsWith('assets')) {
     const txt = fs.readFileSync(f, 'utf8');

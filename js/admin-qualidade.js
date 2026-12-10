@@ -1,39 +1,8 @@
 /* Admin: unificação de nomes (v2) e qualidade dos dados.
    Usa as funções do banco criadas em supabase/v2/001-unificacao-v2.sql (unif_previa, unif_aplicar, ...).
-   Requer js/config.js, js/admin-common.js e js/qualidade-logic.js antes. Sem handlers inline: eventos por delegação. */
+   Requer js/config.js, js/admin-common.js, js/admin-api.js e js/qualidade-logic.js antes. Sem handlers inline: eventos por delegação. */
 const S = { elenco: [], partidas: [], fichas: [], aliases: [], log: [], resolver: null, pend: [], semMigracao: false, logOk: true };
 const $ = (id) => document.getElementById(id);
-
-/* ---------- rede ---------- */
-function sessaoExpirada(){
-  doLogout();
-  const e = $('loginError'); if(e) e.textContent = 'Sua sessão expirou. Entre de novo.';
-}
-
-async function restGetAll(path){
-  const linhas = [];
-  for(let ini = 0; ; ini += 1000){
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { ...authHeaders(), 'Range-Unit': 'items', Range: `${ini}-${ini + 999}` } });
-    if(res.status === 401){ sessaoExpirada(); throw new Error('sessão expirada'); }
-    if(!res.ok){ const err = new Error('HTTP ' + res.status); err.status = res.status; throw err; }
-    const lote = await res.json();
-    linhas.push(...lote);
-    if(lote.length < 1000) break;
-  }
-  return linhas;
-}
-
-async function rpc(nome, corpo){
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${nome}`, { method: 'POST', headers: authHeaders(), body: JSON.stringify(corpo) });
-  if(res.status === 401){ sessaoExpirada(); throw new Error('Sessão expirada.'); }
-  let dados = null; try{ dados = await res.json(); }catch(e){}
-  if(!res.ok){
-    const err = new Error((dados && dados.message) || ('Erro ' + res.status));
-    err.status = res.status; err.code = dados && dados.code;
-    throw err;
-  }
-  return dados;
-}
 
 /* ---------- utilidades ---------- */
 function dataBR(iso){ const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : '—'; }
@@ -46,32 +15,19 @@ function aviso(texto, tipo){
   $('aviso').innerHTML = texto ? `<div class="banner ${tipo || ''}">${esc(texto)}</div>` : '';
 }
 
-/* Diálogo de confirmação acessível (no lugar de confirm()) */
-function confirmar(titulo, corpoHtml, okTxt){
-  return new Promise(resolve => {
-    const d = $('dlg');
-    $('dlgTitulo').textContent = titulo;
-    $('dlgCorpo').innerHTML = corpoHtml;
-    $('dlgOk').textContent = okTxt || 'Confirmar';
-    d.addEventListener('close', () => resolve(d.returnValue === 'ok'), { once: true });
-    d.returnValue = 'cancel';
-    d.showModal();
-  });
-}
-
 /* ---------- carga ---------- */
 async function carregar(){
   const [elenco, partidas, fichas] = await Promise.all([
-    restGetAll('roster?select=id,name,position&order=name.asc'),
-    restGetAll('matches?select=id,date,opponent,home_score,away_score&order=date.asc'),
-    restGetAll('lineup_entries?select=id,match_id,player_name,shirt_number,position,gols,assistencias,roster_id&order=id.asc'),
+    restAll('roster?select=id,name,position&order=name.asc'),
+    restAll('matches?select=id,date,opponent,home_score,away_score&order=date.asc'),
+    restAll('lineup_entries?select=id,match_id,player_name,shirt_number,position,gols,assistencias,roster_id&order=id.asc'),
   ]);
   S.elenco = elenco; S.partidas = partidas; S.fichas = fichas;
 
   S.semMigracao = false; S.logOk = true;
-  try{ S.aliases = await restGetAll('player_aliases?select=*&order=id.asc'); }
+  try{ S.aliases = await restAll('player_aliases?select=*&order=id.asc'); }
   catch(e){ S.aliases = []; if(e.status === 404 || e.status === 400) S.semMigracao = true; else throw e; }
-  try{ S.log = await restGetAll('admin_audit_log?select=*&order=id.desc&limit=300'); }
+  try{ S.log = await restAll('admin_audit_log?select=*&order=id.desc&limit=300'); }
   catch(e){ S.log = []; S.logOk = false; }
 
   S.resolver = QL.criarResolvedor(S.elenco, S.aliases);
@@ -80,7 +36,7 @@ async function carregar(){
 
 async function recarregar(){
   try{ await carregar(); renderTudo(); }
-  catch(e){ if(e.message !== 'sessão expirada') aviso('Não foi possível carregar os dados. Tente de novo.', 'erro'); }
+  catch(e){ if(!e.expirada) aviso('Não foi possível carregar os dados. Tente de novo.', 'erro'); }
 }
 
 /* ---------- Pendências ---------- */
@@ -167,7 +123,7 @@ async function acaoPendente(act, i){
       aviso(`Pronto: "${p.nome}" agora conta como ${pv.alvo.name}.`, 'ok');
     }
   }catch(e){
-    slot.innerHTML = `<p class="error-msg">${esc(e.message || 'Erro')}</p>`;
+    if(!e.expirada) slot.innerHTML = `<p class="error-msg">${esc(e.message || 'Erro')}</p>`;
   }
 }
 
@@ -285,7 +241,5 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', (e) => {
   if(e.target.matches('select[data-i]')){ const s = $('previa-' + e.target.dataset.i); if(s) s.innerHTML = ''; }
 });
-$('loginForm').addEventListener('submit', (e) => { e.preventDefault(); doLogin(); });
-$('btnSair').addEventListener('click', doLogout);
 
 if(accessToken) showMain();

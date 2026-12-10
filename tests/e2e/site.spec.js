@@ -297,12 +297,12 @@ test.describe('admin', () => {
   test('admin-elenco: unificar nome chama a função segura do banco (sem reescrever fichas)', async ({ page }) => {
     const { calls } = await mockSupabase(page, { admin: true });
     await adminSession(page);
-    page.on('dialog', (d) => d.accept());
     await page.goto('/admin-elenco.html');
 
     await expect(page.locator('#namesList')).toContainText('Ciclano');
     await page.locator('#mergeTo-1').selectOption({ label: 'Beltrano Silva' }); // 1 = Ciclano (ordem alfabética)
     await page.locator('#name-1').getByRole('button', { name: 'Unificar' }).click();
+    await page.locator('#dlgOk').click();
 
     await expect.poll(() => calls.find((c) => c.url.includes('/rpc/vincular_nome_ao_elenco'))).toBeTruthy();
     const rpc = calls.find((c) => c.url.includes('/rpc/vincular_nome_ao_elenco'));

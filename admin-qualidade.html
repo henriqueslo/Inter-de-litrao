@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://crrjrzetvkvnjvlrvtdp.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://crrjrzetvkvnjvlrvtdp.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Inter de Litrão — Admin · Unificação e qualidade</title>
@@ -40,7 +40,7 @@
   <div class="topbar">
     <a href="admin.html">← Jogos</a>
     <a href="admin-elenco.html">Elenco</a>
-    <button class="btn btn-outline btn-sm" type="button" id="btnSair">Sair</button>
+    <button class="btn btn-outline btn-sm" type="button" data-act="logout">Sair</button>
   </div>
 
   <div id="aviso" role="status" aria-live="polite"></div>
@@ -68,19 +68,9 @@
 </div>
 </main>
 
-<dialog id="dlg" aria-labelledby="dlgTitulo">
-  <form method="dialog" id="dlgForm">
-    <h2 id="dlgTitulo"></h2>
-    <div id="dlgCorpo"></div>
-    <div class="row-actions">
-      <button class="btn btn-outline-dark" value="cancel" id="dlgCancelar">Cancelar</button>
-      <button class="btn btn-ouro" value="ok" id="dlgOk">Confirmar</button>
-    </div>
-  </form>
-</dialog>
-
 <script src="js/config.js"></script>
 <script src="js/admin-common.js"></script>
+<script src="js/admin-api.js"></script>
 <script src="js/qualidade-logic.js"></script>
 <script src="js/admin-qualidade.js"></script>
 </body>

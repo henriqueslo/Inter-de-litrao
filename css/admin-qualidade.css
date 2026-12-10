@@ -48,11 +48,5 @@ details.grupo .corpo{background:var(--osso); color:var(--preto); padding:4px 12p
 .feita small{display:block; color:#5c5646;}
 .desfeita{opacity:.6; text-decoration:line-through;}
 
-dialog{border:none; border-radius:14px; padding:18px; max-width:min(460px, 92vw); background:var(--osso); color:var(--preto); box-shadow:0 20px 50px rgba(0,0,0,.5);}
-dialog::backdrop{background:rgba(0,0,0,.6);}
-dialog h2{margin:0 0 10px; font-size:17px;}
-dialog p{margin:0 0 8px; font-size:13.5px; line-height:1.5;}
-.btn-outline-dark{background:transparent; border:1.5px solid #8b8578; color:var(--preto);}
-
 .bloco-titulo{margin-bottom:6px;}
 .card .help, details.grupo .corpo .help{color:#5c5646;}

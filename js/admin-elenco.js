@@ -1,4 +1,6 @@
+/* Admin: elenco e nomes das fichas. Requer config.js, admin-common.js e admin-api.js. Sem handlers inline (data-act). */
 let ROSTER_CACHE = [];
+const $ = (id) => document.getElementById(id);
 
 async function onAdminReady(){
   await loadRoster();
@@ -12,19 +14,7 @@ let NAMES_FLASH = null; // { name, ok, text }: resultado da última unificação
 const normName = s => String(s ?? '').trim().toLowerCase();
 
 /** Busca todas as escalações em páginas de 1000 (limite do PostgREST). */
-async function fetchAllLineupRows(){
-  const rows = [];
-  for(let off = 0; ; off += 1000){
-    const res = await fetch(
-      `${SUPABASE_URL}/rest/v1/lineup_entries?select=match_id,player_name,roster_id,gols,assistencias&order=id.asc&limit=1000&offset=${off}`,
-      { headers: authHeaders() }
-    );
-    if(res.status === 401) return null;
-    const page = await okJson(res);
-    rows.push(...page);
-    if(page.length < 1000) return rows;
-  }
-}
+const fetchAllLineupRows = () => restAll('lineup_entries?select=match_id,player_name,roster_id,gols,assistencias&order=id.asc');
 
 /** Situação de um nome em relação ao elenco:
  *  linked  = todas as fichas ligadas a um jogador
@@ -48,7 +38,6 @@ async function loadLineupNames(){
   el.innerHTML = '<p class="loading">Carregando...</p>';
   try{
     const rows = await fetchAllLineupRows();
-    if(rows === null){ doLogout(); return; }
 
     const agg = new Map();
     for(const r of rows){
@@ -73,7 +62,7 @@ async function loadLineupNames(){
 
     renderNamesList();
   }catch(e){
-    el.innerHTML = '<p class="error-msg">Erro ao carregar os nomes das fichas.</p>';
+    if(!e.expirada) el.innerHTML = '<p class="error-msg">Erro ao carregar os nomes das fichas.</p>';
   }
 }
 
@@ -134,7 +123,7 @@ function renderNamesList(){
             <option value="">Unificar com...</option>
             ${opcoes}
           </select>
-          <button class="btn btn-ouro btn-sm" onclick="mergeName(${i})">Unificar</button>
+          <button class="btn btn-ouro btn-sm" data-act="merge" data-i="${i}">Unificar</button>
         </div>
         <div id="nameMsg-${i}" aria-live="polite">${flash}</div>
       </div>
@@ -160,21 +149,16 @@ async function mergeName(i){
   const jaTem = NAMES_CACHE.filter(n => n.rosterId === alvo.id && n.name !== item.name);
   const gols = jaTem.reduce((s,n) => s + n.gols, 0) + item.gols;
   const assist = jaTem.reduce((s,n) => s + n.assist, 0) + item.assist;
-  const resumo = `\n\nDepois disso, "${alvo.name}" soma ${gols} gol${gols===1?'':'s'} e ${assist} assistência${assist===1?'':'s'} nas fichas ligadas.`;
 
-  if(!confirm(`Vincular as fichas de "${item.name}" ao jogador "${alvo.name}" do elenco?${resumo}\n\nO nome original continua guardado nas fichas (${item.jogos} jogo(s)); só passa a contar como "${alvo.name}" nos números.`)) return;
+  const corpo = `<p>Vincular as fichas de "<b>${esc(item.name)}</b>" ao jogador "<b>${esc(alvo.name)}</b>" do elenco?</p>
+    <p>Depois disso, "${esc(alvo.name)}" soma ${gols} gol${gols===1?'':'s'} e ${assist} assistência${assist===1?'':'s'} nas fichas ligadas.</p>
+    <p>O nome original continua guardado nas fichas (${item.jogos} jogo(s)); só passa a contar como "${esc(alvo.name)}" nos números.</p>`;
+  if(!await confirmar('Unificar nomes?', corpo, 'Unificar')) return;
 
-  msgEl.innerHTML = '<p class="loading" style="padding:4px;">Vinculando...</p>';
+  msgEl.innerHTML = '<p class="loading loading-sm">Vinculando...</p>';
   try{
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/vincular_nome_ao_elenco`, {
-      method: 'POST',
-      headers: authHeaders(),
-      body: JSON.stringify({ p_nome: item.name, p_roster_id: alvo.id })
-    });
-    if(res.status === 401){ doLogout(); return; }
-    if(!res.ok){ msgEl.innerHTML = '<p class="error-msg">Erro ao vincular. Veja se o SQL da fase 3b foi rodado no Supabase.</p>'; return; }
+    const n = await rpc('vincular_nome_ao_elenco', { p_nome: item.name, p_roster_id: alvo.id });
     // a função devolve quantas fichas mudaram; 0 = o banco (RLS) não deixou alterar nada
-    const n = await res.json().catch(() => null);
     if(typeof n === 'number' && n === 0){
       msgEl.innerHTML = '<p class="error-msg">Nenhuma ficha foi alterada. Sua conta tem permissão de admin para editar escalações?</p>';
       return;
@@ -183,7 +167,8 @@ async function mergeName(i){
       text: typeof n === 'number' ? `${n} ficha${n===1?'':'s'} vinculada${n===1?'':'s'} a ${alvo.name}.` : `Vinculado a ${alvo.name}.` };
     await loadLineupNames();
   }catch(e){
-    msgEl.innerHTML = '<p class="error-msg">Erro de conexão.</p>';
+    if(e.expirada) return;
+    msgEl.innerHTML = `<p class="error-msg">${esc(e.rede ? e.message : 'Erro ao vincular. Veja se o SQL da fase 3b foi rodado no Supabase.')}</p>`;
   }
 }
 
@@ -191,14 +176,12 @@ async function loadRoster(){
   const el = document.getElementById('rosterList');
   el.innerHTML = '<p class="loading">Carregando...</p>';
   try{
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/roster?select=*&order=name.asc`, { headers: authHeaders() });
-    if(res.status === 401){ doLogout(); return; }
-    ROSTER_CACHE = await okJson(res);
+    ROSTER_CACHE = await api('roster?select=id,name,position,status,user_id&order=name.asc');
     renderRoster();
     // se a seção de nomes já foi carregada, revalida as marcações "no elenco / fora"
     if(NAMES_CACHE.length) loadLineupNames();
   }catch(e){
-    el.innerHTML = '<p class="error-msg">Erro ao carregar o elenco.</p>';
+    if(!e.expirada) el.innerHTML = '<p class="error-msg">Erro ao carregar o elenco.</p>';
   }
 }
 
@@ -216,19 +199,19 @@ function renderRoster(){
 
 function playerItemHtml(p){
   const vinculado = !!p.user_id;
-  return `<div class="player-item" id="player-${p.id}">
+  return `<div class="player-item" id="player-${p.id}" data-sujo>
     <div class="info">
-      <input type="text" id="pname-${p.id}" aria-label="Nome do jogador" value="${esc(p.name||'')}">
-      <input type="text" id="ppos-${p.id}" aria-label="Posição do jogador" value="${esc(p.position||'')}" placeholder="Posição">
+      <input type="text" id="pname-${p.id}" aria-label="Nome do jogador" maxlength="60" value="${esc(p.name||'')}">
+      <input type="text" id="ppos-${p.id}" aria-label="Posição do jogador" maxlength="20" value="${esc(p.position||'')}" placeholder="Posição">
       <div class="row-actions" style="margin-top:8px;">
-        <button class="btn btn-ouro btn-sm" onclick="savePlayer(${p.id})">Salvar</button>
-        <button class="btn btn-vermelho btn-sm" onclick="deletePlayer(${p.id})">Remover</button>
+        <button class="btn btn-ouro btn-sm" data-act="save-player" data-id="${p.id}">Salvar</button>
+        <button class="btn btn-vermelho btn-sm" data-act="delete-player" data-id="${p.id}">Remover</button>
         ${p.status ? `<span class="status-tag">${esc(p.status)}</span>` : ''}
       </div>
       <div class="link-row">
         ${vinculado
           ? `<span class="link-tag linked">🔗 Conta vinculada</span>
-             <button class="btn btn-outline btn-sm" onclick="unlinkAccount(${p.id})">Desvincular</button>`
+             <button class="btn btn-outline btn-sm" data-act="unlink" data-id="${p.id}">Desvincular</button>`
           : `<span class="link-tag free">Sem conta vinculada</span>`}
       </div>
       <div id="msg-${p.id}"></div>
@@ -239,80 +222,64 @@ function playerItemHtml(p){
 async function unlinkAccount(id){
   const p = ROSTER_CACHE.find(r => r.id === id);
   const nome = p ? p.name : 'esse jogador';
-  if(!confirm(`Desvincular a conta de login de "${nome}"?\n\nUse isso quando alguém se cadastrou no nome errado. Depois de desvincular:\n• o nome fica livre pra pessoa certa escolher\n• quem estava vinculado volta a escolher o nome dele\n\nOs votos já dados não são apagados.`)) return;
-  const msgEl = document.getElementById(`msg-${id}`);
-  try{
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/roster?id=eq.${id}`, {
-      method: 'PATCH',
-      headers: { ...authHeaders(), Prefer: 'return=representation' },
-      body: JSON.stringify({ user_id: null })
-    });
-    if(!res.ok){ msgEl.innerHTML = '<p class="error-msg">Erro ao desvincular.</p>'; return; }
-    loadRoster();
-  }catch(e){
-    msgEl.innerHTML = '<p class="error-msg">Erro de conexão.</p>';
-  }
+  const corpo = `<p>Desvincular a conta de login de "<b>${esc(nome)}</b>"?</p>
+    <p>Use isso quando alguém se cadastrou no nome errado. Depois de desvincular:</p>
+    <ul><li>o nome fica livre pra pessoa certa escolher;</li><li>quem estava vinculado volta a escolher o nome dele.</li></ul>
+    <p>Os votos já dados não são apagados.</p>`;
+  if(!await confirmar('Desvincular conta?', corpo, 'Desvincular')) return;
+  const r = await runAction(null, document.getElementById(`msg-${id}`), () =>
+    api(`roster?id=eq.${Number(id)}`, { method: 'PATCH', body: { user_id: null }, headers: { Prefer: 'return=representation' } }), { erro: 'Erro ao desvincular' });
+  if(r.ok) loadRoster();
 }
 
-async function addPlayer(){
+async function addPlayer(btn){
   const msgEl = document.getElementById('addMsg');
-  const name = document.getElementById('newName').value.trim();
-  if(!name){ msgEl.innerHTML = '<p class="error-msg">Digite o nome do jogador.</p>'; return; }
-  const body = {
-    name,
-    position: document.getElementById('newPosition').value.trim() || null,
-    status: document.getElementById('newStatus').value || null
-  };
-  try{
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/roster`, {
-      method: 'POST',
-      headers: { ...authHeaders(), Prefer: 'return=representation' },
-      body: JSON.stringify(body)
-    });
-    if(!res.ok){ msgEl.innerHTML = '<p class="error-msg">Erro ao adicionar.</p>'; return; }
-    msgEl.innerHTML = '<p class="success-msg">Jogador adicionado ao elenco!</p>';
-    document.getElementById('newName').value = '';
-    document.getElementById('newPosition').value = '';
-    document.getElementById('newStatus').value = '';
-    loadRoster();
-  }catch(e){
-    msgEl.innerHTML = '<p class="error-msg">Erro de conexão.</p>';
-  }
+  const r = await runAction(btn, msgEl, async () => {
+    const name = lerTexto('newName', 'Nome', 60);
+    if(!name) throw validacao('Digite o nome do jogador.');
+    const body = { name, position: lerTexto('newPosition', 'Posição', 20) || null, status: document.getElementById('newStatus').value || null };
+    await api('roster', { method: 'POST', body, headers: { Prefer: 'return=representation' } });
+  }, { ok: 'Jogador adicionado ao elenco!', erro: 'Erro ao adicionar' });
+  if(!r.ok) return;
+  document.getElementById('newName').value = '';
+  document.getElementById('newPosition').value = '';
+  document.getElementById('newStatus').value = '';
+  limparAlterado(document.getElementById('addCard'));
+  loadRoster();
 }
 
-async function savePlayer(id){
+async function savePlayer(id, btn){
   const msgEl = document.getElementById(`msg-${id}`);
-  const body = {
-    name: document.getElementById(`pname-${id}`).value.trim(),
-    position: document.getElementById(`ppos-${id}`).value.trim() || null
-  };
-  try{
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/roster?id=eq.${id}`, {
-      method: 'PATCH',
-      headers: { ...authHeaders(), Prefer: 'return=representation' },
-      body: JSON.stringify(body)
-    });
-    if(!res.ok){ msgEl.innerHTML = '<p class="error-msg">Erro ao salvar.</p>'; return; }
-    msgEl.innerHTML = '<p class="success-msg">Salvo!</p>';
-    setTimeout(()=>{ if(msgEl) msgEl.innerHTML=''; }, 2000);
-  }catch(e){
-    msgEl.innerHTML = '<p class="error-msg">Erro de conexão.</p>';
-  }
+  const r = await runAction(btn, msgEl, async () => {
+    const name = lerTexto(`pname-${id}`, 'Nome', 60);
+    if(!name) throw validacao('O nome não pode ficar vazio.');
+    const body = { name, position: lerTexto(`ppos-${id}`, 'Posição', 20) || null };
+    await api(`roster?id=eq.${Number(id)}`, { method: 'PATCH', body, headers: { Prefer: 'return=representation' } });
+  }, { ok: 'Salvo!', erro: 'Erro ao salvar' });
+  if(r.ok) limparAlterado(document.getElementById(`player-${id}`));
 }
 
 async function deletePlayer(id){
-  if(!confirm('Remover este jogador do elenco? (Isso não apaga o histórico de fichas técnicas já lançadas.)')) return;
+  if(!await confirmar('Remover do elenco?', '<p>Remover este jogador do elenco?</p><p>Isso não apaga o histórico de fichas técnicas já lançadas.</p>', 'Remover')) return;
   try{
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/roster?id=eq.${id}`, {
-      method: 'DELETE',
-      headers: authHeaders()
-    });
-    if(res.ok) loadRoster();
-    else alert('Erro ao excluir.');
+    await api(`roster?id=eq.${Number(id)}`, { method: 'DELETE' });
+    loadRoster();
   }catch(e){
-    alert('Erro de conexão.');
+    if(!e.expirada) avisar('Não foi possível remover', erroTexto(e, 'Erro ao excluir'));
   }
 }
+
+/* ---------- eventos ---------- */
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]'); if(!b) return;
+  const act = b.dataset.act;
+  if(act === 'merge') mergeName(Number(b.dataset.i));
+  else if(act === 'save-player') savePlayer(Number(b.dataset.id), b);
+  else if(act === 'delete-player') deletePlayer(Number(b.dataset.id));
+  else if(act === 'unlink') unlinkAccount(Number(b.dataset.id));
+  else if(act === 'add-player') addPlayer(b);
+});
+document.getElementById('searchBox').addEventListener('input', renderRoster);
 
 /* ---------- INIT ---------- */
 if(accessToken){
