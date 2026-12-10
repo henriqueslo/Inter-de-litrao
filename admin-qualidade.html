@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://crrjrzetvkvnjvlrvtdp.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Inter de Litrão — Admin · Unificação e qualidade</title>
+<link rel="preload" href="assets/fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/work-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/admin.css">
+<link rel="stylesheet" href="css/admin-elenco.css">
+<link rel="stylesheet" href="css/admin-qualidade.css">
+</head>
+<body>
+
+<header>
+  <h1 class="display">Inter de Litrão — Admin</h1>
+  <p>Unificação de nomes e qualidade dos dados</p>
+</header>
+
+<main id="conteudo">
+<div id="loginScreen" class="wrap wrap-login">
+  <form class="card" id="loginForm">
+    <label for="loginEmail">E-mail</label>
+    <input type="email" id="loginEmail" autocomplete="username" placeholder="admin@time.com">
+    <label for="loginPass">Senha</label>
+    <input type="password" id="loginPass" autocomplete="current-password" placeholder="••••••••">
+    <div class="row-actions">
+      <button type="submit" class="btn btn-ouro btn-full">Entrar</button>
+    </div>
+    <div id="loginError" class="error-msg" role="alert"></div>
+  </form>
+  <a class="back-link" href="index.html">← Voltar para o site</a>
+</div>
+
+<div class="wrap" id="mainScreen" style="display:none;">
+  <div class="topbar">
+    <a href="admin.html">← Jogos</a>
+    <a href="admin-elenco.html">Elenco</a>
+    <button class="btn btn-outline btn-sm" type="button" id="btnSair">Sair</button>
+  </div>
+
+  <div id="aviso" role="status" aria-live="polite"></div>
+
+  <div class="tabs" role="tablist" aria-label="Seções">
+    <button type="button" role="tab" id="tab-btn-pendencias" aria-controls="tab-pendencias" aria-selected="true" data-tab="pendencias">Pendências <span class="count" id="cnt-pendencias"></span></button>
+    <button type="button" role="tab" id="tab-btn-feitas" aria-controls="tab-feitas" aria-selected="false" data-tab="feitas">Feitas <span class="count" id="cnt-feitas"></span></button>
+    <button type="button" role="tab" id="tab-btn-qualidade" aria-controls="tab-qualidade" aria-selected="false" data-tab="qualidade">Qualidade <span class="count" id="cnt-qualidade"></span></button>
+  </div>
+
+  <section id="tab-pendencias" role="tabpanel" aria-labelledby="tab-btn-pendencias">
+    <p class="help">Nomes que aparecem nas fichas mas ainda <b>não contam como nenhum jogador do elenco</b>. Escolha o jogador, veja a prévia e unifique.
+      A ficha original <b>não é alterada</b>: o nome continua como foi lançado e a unificação vale também para fichas futuras. Dá para desfazer na aba Feitas.</p>
+    <div id="pendList" class="loading">Carregando...</div>
+  </section>
+
+  <section id="tab-feitas" role="tabpanel" aria-labelledby="tab-btn-feitas" hidden>
+    <div id="feitasList" class="loading">Carregando...</div>
+  </section>
+
+  <section id="tab-qualidade" role="tabpanel" aria-labelledby="tab-btn-qualidade" hidden>
+    <p class="help">Só leitura: aponta o que parece errado nos dados. Nada aqui muda sozinho.</p>
+    <div id="qualList" class="loading">Carregando...</div>
+  </section>
+</div>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlgTitulo">
+  <form method="dialog" id="dlgForm">
+    <h2 id="dlgTitulo"></h2>
+    <div id="dlgCorpo"></div>
+    <div class="row-actions">
+      <button class="btn btn-outline-dark" value="cancel" id="dlgCancelar">Cancelar</button>
+      <button class="btn btn-ouro" value="ok" id="dlgOk">Confirmar</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="js/config.js"></script>
+<script src="js/admin-common.js"></script>
+<script src="js/qualidade-logic.js"></script>
+<script src="js/admin-qualidade.js"></script>
+</body>
+</html>

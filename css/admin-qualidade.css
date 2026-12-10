@@ -1,0 +1,58 @@
+/* admin-qualidade.html */
+.wrap-login{max-width:360px; margin-top:40px;}
+.btn-full{width:100%;}
+.back-link{display:block; text-align:center; font-size:12.5px; color:var(--cinza);}
+.topbar{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; font-size:12.5px;}
+[hidden]{display:none !important;}
+
+.tabs{display:flex; gap:6px; margin-bottom:14px; border-bottom:1px solid rgba(242,174,30,.25);}
+.tabs button{flex:1; background:none; border:none; border-bottom:3px solid transparent; color:var(--osso); font:700 13.5px 'Work Sans',sans-serif; padding:10px 6px; cursor:pointer;}
+.tabs button[aria-selected="true"]{border-bottom-color:var(--ouro); color:var(--ouro-claro);}
+.count{display:inline-block; min-width:20px; padding:1px 6px; border-radius:999px; background:var(--ouro); color:var(--preto); font-size:11px;}
+.count:empty{display:none;}
+.count.ok{background:var(--verde); color:#fff;}
+
+.help{font-size:12.5px; color:var(--cinza); margin:0 0 14px; line-height:1.5;}
+#aviso .banner{background:#fff3cd; color:#5a4300; border-radius:10px; padding:10px 12px; margin-bottom:12px; font-size:13px;}
+#aviso .banner.erro{background:#fde2e2; color:#7a1c1c;}
+#aviso .banner.ok{background:#eafbee; color:#1d4b28;}
+
+.qcard h2{margin:0 0 4px; font-size:16px;}
+.qcard .meta{font-size:12.5px; color:#5c5646; margin-bottom:8px;}
+.chip{display:inline-block; font-size:11px; font-weight:700; background:var(--osso-2); color:#3b3626; border-radius:6px; padding:2px 7px; margin:0 4px 4px 0;}
+.chip.alta{background:#eafbee; color:#1d4b28;}
+.chip.media{background:#fff3cd; color:#5a4300;}
+.chip.baixa{background:var(--osso-2); color:#5c5646;}
+.chip.alerta{background:#fde2e2; color:#7a1c1c;}
+.qcard .motivo{font-size:12.5px; color:#3b3626; margin:6px 0;}
+.qcard select{margin:4px 0;}
+
+.previa{margin-top:10px; padding:10px; border-radius:10px; background:#fff; border:1px solid #ddd2ae; font-size:13px; color:var(--preto);}
+.previa .cols{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+.previa .cols b{display:block; font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:#5c5646; margin-bottom:2px;}
+.previa .conflito{margin-top:8px; padding:8px; border-radius:8px; background:#fde2e2; color:#7a1c1c;}
+.previa ul{margin:6px 0 0; padding-left:18px;}
+.previa summary{cursor:pointer; font-weight:700; margin-top:8px;}
+
+details.grupo{margin-bottom:10px;}
+details.grupo > summary{cursor:pointer; font-weight:700; padding:10px 12px; background:var(--osso); color:var(--preto); border-radius:12px; list-style-position:inside;}
+details.grupo[open] > summary{border-bottom-left-radius:0; border-bottom-right-radius:0;}
+details.grupo .corpo{background:var(--osso); color:var(--preto); padding:4px 12px 12px; border-radius:0 0 12px 12px; font-size:13px;}
+.item-q{padding:8px 0; border-top:1px dashed #ddd2ae;}
+.item-q:first-child{border-top:none;}
+.vazio{color:#1d4b28; font-weight:700;}
+
+.feita{display:flex; gap:10px; align-items:center; justify-content:space-between; padding:8px 0; border-top:1px dashed #ddd2ae; font-size:13px;}
+.feita:first-child{border-top:none;}
+.feita .txt{flex:1; min-width:0;}
+.feita small{display:block; color:#5c5646;}
+.desfeita{opacity:.6; text-decoration:line-through;}
+
+dialog{border:none; border-radius:14px; padding:18px; max-width:min(460px, 92vw); background:var(--osso); color:var(--preto); box-shadow:0 20px 50px rgba(0,0,0,.5);}
+dialog::backdrop{background:rgba(0,0,0,.6);}
+dialog h2{margin:0 0 10px; font-size:17px;}
+dialog p{margin:0 0 8px; font-size:13.5px; line-height:1.5;}
+.btn-outline-dark{background:transparent; border:1.5px solid #8b8578; color:var(--preto);}
+
+.bloco-titulo{margin-bottom:6px;}
+.card .help, details.grupo .corpo .help{color:#5c5646;}
