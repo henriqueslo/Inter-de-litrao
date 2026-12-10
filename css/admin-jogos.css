@@ -2,8 +2,8 @@
   .wrap{max-width:680px; margin:0 auto; padding:20px 16px 60px;}
 
   input[type=text], input[type=email], input[type=password], input[type=number], input[type=date]{
-    width:100%; padding:9px 10px; border-radius:8px; border:1.5px solid #ddd2ae;
-    font-family:'Work Sans'; font-size:14px; background:#fff; color:var(--preto);
+    width:100%; padding:9px 10px; border-radius:8px; border:1.5px solid var(--line-strong);
+    font-family:'Work Sans'; font-size:14px; background:var(--campo); color:var(--preto);
   }
 
   .checkbox-row{display:flex; align-items:center; gap:8px; margin-top:10px; font-size:13px;}
@@ -29,13 +29,13 @@
 
   .match-header .opp{font-weight:700; font-size:14px;}
 
-  .match-header .status{font-size:11px; color:#5c5646;}
+  .match-header .status{font-size:11px; color:var(--muted);}
 
-  .match-header .chev{transition:transform .2s ease; flex-shrink:0; color:#5c5646;}
+  .match-header .chev{transition:transform .2s ease; flex-shrink:0; color:var(--muted);}
 
   .match-header .chev.open{transform:rotate(180deg);}
 
-  .match-body{display:none; padding:14px; border-top:1px dashed #ddd2ae;}
+  .match-body{display:none; padding:14px; border-top:1px dashed var(--line);}
 
   .match-body.open{display:block;}
 
@@ -44,13 +44,13 @@
   .score-inline > div{flex:1;}
 
   /* ---------- FICHA TÉCNICA (escalação) ---------- */
-  .lineup-block{margin-top:16px; border-top:1px solid #ddd2ae; padding-top:12px;}
+  .lineup-block{margin-top:16px; border-top:1px solid var(--line); padding-top:12px;}
 
-  .lineup-block-title{font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:#5c5646; margin-bottom:10px;}
+  .lineup-block-title{font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); margin-bottom:10px;}
 
   .lineup-row{
     display:grid; grid-template-columns:44px 1fr; gap:6px 8px; align-items:center;
-    background:#fff; border:1px solid #eee2c0; border-radius:10px; padding:10px; margin-bottom:8px;
+    background:var(--campo); border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:8px;
   }
 
   .lineup-row input[type=text], .lineup-row input[type=number]{padding:6px 8px; font-size:13px;}
@@ -77,7 +77,7 @@
 
   .audit-item{
     display:flex; justify-content:space-between; align-items:center; gap:8px;
-    background:#fff; border-radius:8px; padding:7px 10px; margin-top:6px; cursor:pointer; font-size:12.5px;
+    background:var(--campo); border-radius:8px; padding:7px 10px; margin-top:6px; cursor:pointer; font-size:12.5px;
   }
 
   .audit-item:hover{background:#fff5f2;}

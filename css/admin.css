@@ -1,124 +1,113 @@
-/* Estilos compartilhados pelas duas páginas de admin */
-  :root{
-    --preto:#15130F; --preto-2:#201C15; --ouro:#F2AE1E; --ouro-claro:#FFD65A;
-    --osso:#F7F1E1; --osso-2:#EFE6CE; --vermelho:#D93B3B; --verde:#4C9A5B; --cinza:#8B8578;
-  }
+/* Estilos compartilhados pelas páginas de admin. Cores vêm de css/tokens.css (Prata Lunar 60%, Preto Veludo 30%, Âmbar Letreiro 10%). */
+:root{
+  /* nomes antigos usados nos CSS do admin, agora apontando para os tokens */
+  --preto:var(--veludo); --preto-2:var(--veludo-2);
+  --ouro:var(--ambar); --ouro-claro:var(--ambar-claro);
+  --osso:var(--surface); --osso-2:var(--surface-2);
+  --vermelho:var(--loss); --verde:var(--win); --cinza:var(--muted);
+  --campo:#F6F7F9;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px;
+}
 
-  body{margin:0; background:var(--preto); color:var(--osso); font-family:'Work Sans', sans-serif; -webkit-font-smoothing:antialiased;}
+body{margin:0; background:var(--bg); color:var(--ink); font-family:'Work Sans', sans-serif; -webkit-font-smoothing:antialiased;}
 
-  header{background:var(--preto-2); border-bottom:1px solid rgba(242,174,30,.25); padding:16px; text-align:center;}
+/* cabeçalho: faixa preta com filete âmbar */
+header{background:var(--veludo); color:var(--on-dark); border-bottom:2px solid var(--ambar); padding:14px 16px 12px; text-align:center;}
+header h1{margin:0; font-size:20px; color:var(--on-dark);}
+header p{margin:4px 0 0; font-size:13px; color:var(--on-dark-muted);}
+header .eyebrow{display:inline-block; margin:0 0 4px; padding:2px 10px; border-radius:999px; background:var(--ambar); color:var(--veludo); font-size:11px; font-weight:700; letter-spacing:.8px; text-transform:uppercase;}
 
-  header h1{margin:0; font-size:20px; color:var(--ouro-claro);}
+a{color:var(--accent-ink);}
 
-  header p{margin:4px 0 0; font-size:12px; color:var(--cinza);}
+.card{background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; box-shadow:0 2px 8px rgba(14,14,16,.08);}
+label{display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); margin:10px 0 4px;}
+label:first-child{margin-top:0;}
+input:focus{outline:2px solid var(--ambar); border-color:var(--veludo);}
 
-  a{color:var(--ouro-claro);}
+.btn{display:inline-flex; align-items:center; gap:6px; border:none; cursor:pointer; font-weight:700; font-size:13.5px; padding:10px 16px; border-radius:999px;}
+.btn-vermelho{background:var(--vermelho); color:#fff;}
+.btn-outline{background:transparent; border:1.5px solid var(--line-strong); color:var(--ink);}
+.btn-outline:hover{background:var(--surface-2);}
+.btn-sm{padding:6px 12px; font-size:12px;}
+.btn:focus-visible{outline:3px solid var(--ambar); outline-offset:2px;}
+.btn-outline-dark{background:transparent; border:1.5px solid var(--line-strong); color:var(--ink);}
+.row-actions{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
 
-  .card{background:var(--osso); color:var(--preto); border-radius:14px; padding:16px; margin-bottom:14px; box-shadow:0 6px 16px rgba(0,0,0,.25);}
-
-  label{display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; color:#5c5646; margin:10px 0 4px;}
-
-  label:first-child{margin-top:0;}
-
-  input:focus{outline:2px solid var(--ouro); border-color:var(--ouro);}
-
-  .btn{display:inline-flex; align-items:center; gap:6px; border:none; cursor:pointer; font-weight:700; font-size:13.5px; padding:10px 16px; border-radius:999px;}
-
-  .btn-vermelho{background:var(--vermelho); color:#fff;}
-
-  .btn-outline{background:transparent; border:1.5px solid rgba(247,241,225,.4); color:var(--osso);}
-
-  .btn-sm{padding:6px 12px; font-size:12px;}
-
-  .row-actions{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;}
-
-  .error-msg{color:var(--vermelho); font-size:13px; margin-top:8px;}
-
-  .success-msg{color:var(--verde); font-size:13px; margin-top:8px;}
-
-  .loading{text-align:center; color:var(--cinza); font-size:13px; padding:20px;}
-  /* dentro de cartões claros o cinza padrão ficava com pouco contraste */
-  .card .loading, .match-body .loading, .player-item .loading{color:#5c5646;}
+.error-msg{color:var(--loss); font-size:13px; margin-top:8px;}
+.success-msg{color:var(--win); font-size:13px; margin-top:8px;}
+.loading{text-align:center; color:var(--muted); font-size:13px; padding:20px;}
+.loading-sm{padding:4px;}
+[hidden]{display:none !important;}
 
 /* diálogo de confirmação (js/admin-api.js) */
-dialog{border:none; border-radius:14px; padding:18px; max-width:min(460px, 92vw); background:var(--osso); color:var(--preto); box-shadow:0 20px 50px rgba(0,0,0,.5);}
-dialog::backdrop{background:rgba(0,0,0,.6);}
+dialog{border:none; border-radius:14px; padding:18px; max-width:min(460px, 92vw); background:var(--surface); color:var(--ink); box-shadow:0 20px 50px rgba(0,0,0,.5);}
+dialog::backdrop{background:var(--overlay);}
 dialog h2{margin:0 0 10px; font-size:17px;}
 dialog p{margin:0 0 8px; font-size:13.5px; line-height:1.5;}
-.btn-outline-dark{background:transparent; border:1.5px solid #8b8578; color:var(--preto);}
-/* rede de segurança: botão "outline" dentro de cartão claro nunca fica invisível */
-.card .btn-outline, .player-item .btn-outline{border-color:#8b8578; color:var(--preto);}
-.btn:focus-visible{outline:3px solid var(--ouro); outline-offset:2px;}
+
 /* aviso de pedidos pendentes nos links de navegação */
-.nav-badge{display:inline-block; margin-left:6px; padding:1px 8px; border-radius:999px; background:var(--ouro); color:var(--preto); font-weight:700; font-size:11.5px;}
+.nav-badge{display:inline-block; margin-left:6px; padding:1px 8px; border-radius:999px; background:var(--ambar); color:var(--veludo); font-weight:700; font-size:11.5px;}
 
-[hidden]{display:none !important;}
-.loading-sm{padding:4px;}
-
-/* ================= REDESENHO DO ADMIN (só layout) ================= */
-:root{ --osso-3:#fffaf0; --texto-suave:#d9d2bd; --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; }
-
-/* cabeçalho: marca + nome da tela */
-header{padding:14px 16px 12px;}
-header .eyebrow{display:inline-block; margin:0 0 4px; padding:2px 10px; border-radius:999px; background:rgba(242,174,30,.16); color:var(--ouro-claro); font-size:11px; font-weight:700; letter-spacing:.8px; text-transform:uppercase;}
-header p{color:var(--texto-suave); font-size:13px;}
-
-/* barra de navegação: sempre no mesmo lugar nas 3 telas */
+/* ================= NAVEGAÇÃO (faixa preta, aba ativa âmbar) ================= */
 .admin-bar{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--sp-3); margin-bottom:var(--sp-4);}
-.admin-nav{display:flex; gap:var(--sp-1); flex:1 1 320px; background:var(--preto-2); border:1px solid rgba(242,174,30,.22); border-radius:14px; padding:4px;}
-.admin-nav a{flex:1; display:flex; align-items:center; justify-content:center; gap:6px; min-height:44px; padding:6px 8px; border-radius:10px; color:var(--osso); font-weight:700; font-size:13.5px; text-decoration:none; white-space:nowrap;}
+.admin-nav{display:flex; gap:var(--sp-1); flex:1 1 320px; background:var(--veludo); border-radius:14px; padding:4px;}
+.admin-nav a{flex:1; display:flex; align-items:center; justify-content:center; gap:6px; min-height:44px; padding:6px 8px; border-radius:10px; color:var(--on-dark); font-weight:700; font-size:13.5px; text-decoration:none; white-space:nowrap;}
 .admin-nav a svg{width:18px; height:18px; flex:none;}
-.admin-nav a:hover{background:rgba(247,241,225,.08);}
-.admin-nav a[aria-current="page"]{background:var(--ouro); color:var(--preto);}
-.admin-nav .nav-badge{margin-left:2px; background:var(--vermelho); color:#fff;}
-.admin-nav a[aria-current="page"] .nav-badge{background:var(--preto); color:var(--ouro-claro);}
+.admin-nav a:hover{background:var(--veludo-2);}
+.admin-nav a[aria-current="page"]{background:var(--ambar); color:var(--veludo);}
+.admin-nav .nav-badge{margin-left:2px; background:var(--loss); color:#fff;}
+.admin-nav a[aria-current="page"] .nav-badge{background:var(--veludo); color:var(--ambar);}
 .admin-bar-end{display:flex; align-items:center; gap:var(--sp-3); margin-left:auto;}
 .admin-bar-end a{font-size:13px; min-height:44px; display:inline-flex; align-items:center;}
 .admin-bar-end .btn{min-height:44px;}
 @media (max-width:480px){
-  .admin-nav a span.rot{font-size:12.5px;}
   .admin-nav a svg{display:none;}
   .admin-bar-end{width:100%; justify-content:space-between;}
 }
 
 /* "Como funciona": ajuda curta que abre e fecha */
-.howto{background:var(--preto-2); border:1px solid rgba(242,174,30,.25); border-radius:12px; margin-bottom:var(--sp-4); color:var(--osso);}
-.howto summary{cursor:pointer; list-style:none; padding:12px 14px; min-height:44px; display:flex; align-items:center; gap:8px; font-weight:700; font-size:14px; color:var(--ouro-claro);}
+.howto{background:var(--surface); border:1px solid var(--line); border-left:4px solid var(--ambar); border-radius:12px; margin-bottom:var(--sp-4); color:var(--ink);}
+.howto summary{cursor:pointer; list-style:none; padding:12px 14px; min-height:44px; display:flex; align-items:center; gap:8px; font-weight:700; font-size:14px; color:var(--ink);}
 .howto summary::-webkit-details-marker{display:none;}
-.howto summary::before{content:"?"; display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:50%; background:var(--ouro); color:var(--preto); font-size:13px; flex:none;}
-.howto summary::after{content:"Mostrar"; margin-left:auto; font-size:12px; font-weight:600; color:var(--texto-suave);}
+.howto summary::before{content:"?"; display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:50%; background:var(--ambar); color:var(--veludo); font-size:13px; flex:none;}
+.howto summary::after{content:"Mostrar"; margin-left:auto; font-size:12px; font-weight:600; color:var(--muted);}
 .howto[open] summary::after{content:"Ocultar";}
-.howto .howto-body{padding:0 14px 14px; font-size:13.5px; line-height:1.55; color:var(--texto-suave);}
+.howto .howto-body{padding:0 14px 14px; font-size:13.5px; line-height:1.55; color:var(--muted);}
 .howto ol{margin:6px 0 0; padding-left:20px;}
 .howto li{margin-bottom:6px;}
-.howto b{color:var(--osso);}
+.howto b{color:var(--ink);}
 
 /* títulos de seção */
 .section-head{display:flex; align-items:baseline; justify-content:space-between; gap:var(--sp-3); margin:var(--sp-5) 0 var(--sp-3);}
-.section-head h2{margin:0; font-size:17px; font-weight:700; color:var(--osso);}
-.section-head .hint{font-size:12.5px; color:var(--texto-suave);}
+.section-head h2{margin:0; font-size:17px; font-weight:700; color:var(--ink);}
+.section-head .hint{font-size:12.5px; color:var(--muted);}
 .card h2.card-title{margin:0 0 var(--sp-3); font-size:16px; font-weight:700;}
-.card .card-hint{font-size:13px; color:#5c5646; margin:-4px 0 var(--sp-3); line-height:1.5;}
-.passo{display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; margin-right:8px; border-radius:50%; background:var(--preto); color:var(--ouro-claro); font-size:12.5px; font-weight:700;}
+.card .card-hint{font-size:13px; color:var(--muted); margin:-4px 0 var(--sp-3); line-height:1.5;}
+.passo{display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; margin-right:8px; border-radius:50%; background:var(--veludo); color:var(--ambar); font-size:12.5px; font-weight:700;}
+.help-claro{font-size:13px; color:var(--muted); line-height:1.55; margin:0 0 var(--sp-3);}
+.help-claro b{color:var(--ink);}
 
 /* login do admin */
 .login-wrap{max-width:420px; margin:28px auto 0;}
 .login-card{padding:24px 20px;}
 .login-card h2{margin:0 0 4px; font-size:20px;}
-.login-card .login-sub{margin:0 0 16px; font-size:13.5px; color:#5c5646; line-height:1.5;}
+.login-card .login-sub{margin:0 0 16px; font-size:13.5px; color:var(--muted); line-height:1.5;}
 .login-card label{font-size:12px;}
 .login-card input{min-height:46px; font-size:16px;}
 .pass-field{position:relative;}
 .pass-field input{padding-right:84px;}
-.pass-toggle{position:absolute; right:4px; top:50%; transform:translateY(-50%); min-height:38px; padding:0 10px; background:none; border:none; border-radius:8px; color:#3b3626; font-weight:700; font-size:13px; cursor:pointer;}
-.pass-toggle:hover{background:var(--osso-2);}
-.login-card .btn-full{width:100%; justify-content:center; min-height:48px; font-size:15px; margin-top:6px;}
+.pass-toggle{position:absolute; right:4px; top:50%; transform:translateY(-50%); min-height:38px; padding:0 10px; background:none; border:none; border-radius:8px; color:var(--ink); font-weight:700; font-size:13px; cursor:pointer;}
+.pass-toggle:hover{background:var(--surface-2);}
+.login-card .btn-full{width:100%; justify-content:center; min-height:48px; font-size:15px; margin-top:6px; background:var(--ambar); color:var(--veludo);}
 .login-card .btn[disabled]{opacity:.6; cursor:progress;}
-.login-aviso{margin-top:12px; padding:10px 12px; background:var(--osso-2); border-radius:10px; font-size:12.5px; color:#3b3626; line-height:1.5;}
+.login-aviso{margin-top:12px; padding:10px 12px; background:var(--surface-2); border-radius:10px; font-size:12.5px; color:var(--ink); line-height:1.5;}
 .login-links{display:flex; justify-content:center; margin-top:var(--sp-3);}
-.login-links a{min-height:44px; display:inline-flex; align-items:center; font-size:13px; color:var(--texto-suave);}
+.login-links a{min-height:44px; display:inline-flex; align-items:center; font-size:13px; color:var(--ink);}
 
-/* lista e cartões mais respirados no celular */
+/* botão principal do admin: âmbar com texto preto (o .btn-ouro de base.css já usa --ouro) */
+.btn-ouro{background:var(--ambar); color:var(--veludo);}
+.btn-ouro:hover{background:var(--ambar-claro);}
+
 @media (max-width:480px){
   .wrap{padding:16px 12px 60px;}
   .card{padding:14px;}
@@ -126,6 +115,3 @@ header p{color:var(--texto-suave); font-size:13px;}
 @media (prefers-reduced-motion:no-preference){
   .admin-nav a, .howto summary, .pass-toggle{transition:background-color .15s ease, color .15s ease;}
 }
-.section-head .passo-claro{background:var(--ouro); color:var(--preto);}
-.help-claro{font-size:13px; color:var(--texto-suave); line-height:1.55; margin:0 0 var(--sp-3);}
-.help-claro b{color:var(--osso);}

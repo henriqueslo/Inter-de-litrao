@@ -2,13 +2,13 @@
   .wrap{max-width:640px; margin:0 auto; padding:20px 16px 60px;}
 
   input[type=text], input[type=email], input[type=password]{
-    width:100%; padding:9px 10px; border-radius:8px; border:1.5px solid #ddd2ae;
-    font-family:'Work Sans'; font-size:14px; background:#fff; color:var(--preto);
+    width:100%; padding:9px 10px; border-radius:8px; border:1.5px solid var(--line-strong);
+    font-family:'Work Sans'; font-size:14px; background:var(--campo); color:var(--preto);
   }
 
   select{
-    width:100%; padding:9px 10px; border-radius:8px; border:1.5px solid #ddd2ae;
-    font-family:'Work Sans'; font-size:14px; background:#fff; color:var(--preto);
+    width:100%; padding:9px 10px; border-radius:8px; border:1.5px solid var(--line-strong);
+    font-family:'Work Sans'; font-size:14px; background:var(--campo); color:var(--preto);
   }
 
   .player-item{
@@ -24,10 +24,10 @@
 
   .search-box{margin-bottom:14px;}
 
-  .link-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px; padding-top:8px; border-top:1px dashed #ddd2ae;}
+  .link-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px; padding-top:8px; border-top:1px dashed var(--line);}
 
   .link-tag{font-size:11px; font-weight:700; border-radius:6px; padding:4px 8px;}
 
   .link-tag.linked{background:#eafbee; color:#1d4b28;}
 
-  .link-tag.free{background:var(--osso-2); color:#5c5646;}
+  .link-tag.free{background:var(--osso-2); color:var(--muted);}
