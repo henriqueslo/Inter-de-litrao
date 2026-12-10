@@ -116,6 +116,7 @@ function renderLoginModalForm(){
     <div class="row-actions" style="margin-top:10px;"><button class="btn btn-ouro" onclick="modalLoginSubmit()">Entrar</button></div>
     <div id="modalMsg" class="modal-msg" role="status" aria-live="polite"></div>
     <button type="button" class="modal-toggle" onclick="renderSignupModalForm(); focusModal();">Ainda não tem conta? Cadastre-se</button>
+    <div class="admin-link-row"><span>Cuida do time?</span> <a class="admin-link" href="admin.html">Sou Admin</a></div>
   `;
 }
 

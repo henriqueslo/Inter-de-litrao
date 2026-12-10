@@ -113,3 +113,8 @@ footer .display{color:var(--ink); font-size:14px; letter-spacing:2px;}
 @media (prefers-reduced-motion: reduce){
   .btn:active{transform:none;}
 }
+
+/* atalho para quem administra o time, no fim do login */
+.admin-link-row{display:flex; align-items:center; justify-content:space-between; gap:var(--s3); margin-top:var(--s4); padding-top:var(--s3); border-top:1px solid var(--line); font-size:13px; color:var(--muted);}
+.admin-link{display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 var(--s4); border-radius:999px; border:1.5px solid var(--ink); color:var(--ink); font-weight:700; font-size:14px; text-decoration:none;}
+.admin-link:hover{background:var(--ink); color:var(--surface);}

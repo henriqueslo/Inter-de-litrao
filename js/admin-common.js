@@ -30,6 +30,8 @@ async function doLogin(){
   const errEl = document.getElementById('loginError');
   errEl.textContent = '';
   if(!email || !password){ errEl.textContent = 'Preencha e-mail e senha.'; return; }
+  const btn = document.getElementById('loginBtn');
+  if(btn){ btn.disabled = true; btn.textContent = 'Entrando…'; }
   try{
     const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
       method: 'POST',
@@ -43,6 +45,8 @@ async function doLogin(){
     showMain();
   }catch(e){
     errEl.textContent = 'Erro de conexão. Tente novamente.';
+  }finally{
+    if(btn){ btn.disabled = false; btn.textContent = 'Entrar'; }
   }
 }
 
@@ -83,4 +87,16 @@ document.addEventListener('keydown', function(e){
   if(!el || el !== e.target || el.tagName === 'BUTTON') return;
   e.preventDefault();
   el.click();
+});
+
+/* Mostrar/ocultar a senha no login do admin */
+document.addEventListener('click', function(e){
+  const b = e.target.closest && e.target.closest('[data-act="toggle-pass"]');
+  if(!b) return;
+  const inp = document.getElementById(b.getAttribute('aria-controls'));
+  if(!inp) return;
+  const mostrar = inp.type === 'password';
+  inp.type = mostrar ? 'text' : 'password';
+  b.textContent = mostrar ? 'Ocultar' : 'Mostrar';
+  b.setAttribute('aria-pressed', mostrar ? 'true' : 'false');
 });

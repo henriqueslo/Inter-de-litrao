@@ -214,6 +214,7 @@ function loginFormHtml(){
     </div>
     <div id="authMsg" class="vote-msg" role="status" aria-live="polite"></div>
     <button type="button" class="vote-toggle" onclick="showSignupForm()">Ainda não tem conta? Cadastre-se</button>
+    <div class="admin-link-row"><span>Cuida do time?</span> <a class="admin-link" href="admin.html">Sou Admin</a></div>
   `;
 }
 
