@@ -227,7 +227,7 @@ test.describe('admin: uso só com teclado', () => {
     await adminSession(page);
     await page.goto('/admin-elenco.html');
     await expect(page.getByLabel('Buscar jogador')).toBeVisible();
-    await expect(page.getByLabel('Nome', { exact: true })).toBeVisible();
+    await expect(page.locator('#addCard').getByLabel('Nome', { exact: true })).toBeVisible();
     await expect(page.getByLabel(/Unificar Ciclano com o jogador/)).toBeVisible();
   });
 });
