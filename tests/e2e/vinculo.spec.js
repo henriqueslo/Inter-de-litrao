@@ -82,6 +82,24 @@ test.describe('admin: aprovar e recusar pedidos', () => {
     expect(rpcCalls(calls, 'recusar_vinculo')[0].body).toEqual({ p_claim_id: 6 });
   });
 
+  test('Aprovar e Recusar ficam visíveis (com contraste) lado a lado', async ({ page }) => {
+    await mockSupabase(page, { admin: true, pendingClaims: FILA });
+    await adminSession(page);
+    await page.goto('/admin-elenco.html');
+    const recusar = page.locator('#claim-5').getByRole('button', { name: 'Recusar' });
+    await expect(recusar).toBeVisible();
+    const cor = await recusar.evaluate((el) => getComputedStyle(el).color);
+    expect(cor).not.toBe('rgb(247, 241, 225)'); // o creme do cabeçalho escuro sumia no cartão claro
+    await expect(page.locator('#claim-5').getByRole('button', { name: 'Aprovar' })).toBeVisible();
+  });
+
+  test('outras páginas do admin avisam quantos pedidos esperam', async ({ page }) => {
+    await mockSupabase(page, { admin: true, pendingClaims: FILA });
+    await adminSession(page);
+    await page.goto('/admin.html');
+    await expect(page.locator('a[href="admin-elenco.html"] .nav-badge')).toHaveText('2 pedidos');
+  });
+
   test('sem pedidos: mostra aviso', async ({ page }) => {
     await mockSupabase(page, { admin: true });
     await adminSession(page);

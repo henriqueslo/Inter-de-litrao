@@ -22,7 +22,7 @@ async function loadClaims(){
         <div><b>${esc(c.roster ? c.roster.name : '?')}</b> <span style="color:#5c5646; font-size:12.5px;">pedido por ${esc(c.email || 'e-mail não informado')} em ${esc(new Date(c.created_at).toLocaleString('pt-BR'))}</span></div>
         <div class="row-actions" style="margin-top:8px;">
           <button class="btn btn-ouro btn-sm" data-act="claim-ok" data-id="${c.id}">Aprovar</button>
-          <button class="btn btn-outline btn-sm" data-act="claim-no" data-id="${c.id}">Recusar</button>
+          <button class="btn btn-outline-dark btn-sm" data-act="claim-no" data-id="${c.id}">Recusar</button>
         </div>
         <div id="claimmsg-${c.id}"></div>
       </div>
@@ -254,7 +254,7 @@ function playerItemHtml(p){
       <div class="link-row">
         ${vinculado
           ? `<span class="link-tag linked">🔗 Conta vinculada</span>
-             <button class="btn btn-outline btn-sm" data-act="unlink" data-id="${p.id}">Desvincular</button>`
+             <button class="btn btn-outline-dark btn-sm" data-act="unlink" data-id="${p.id}">Desvincular</button>`
           : `<span class="link-tag free">Sem conta vinculada</span>`}
       </div>
       <div id="msg-${p.id}"></div>

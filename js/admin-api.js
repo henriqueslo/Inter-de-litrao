@@ -60,6 +60,22 @@ function erroTexto(e, padrao){
   return padrao + (e.message ? ` (${e.message})` : '');
 }
 
+/* Mostra "N pedidos" nos links para a página Elenco quando há pedidos de vínculo esperando (não aparece na própria página) */
+async function marcarPedidosPendentes(){
+  const links = [...document.querySelectorAll('a[href="admin-elenco.html"]')];
+  if(!links.length) return;
+  try{
+    const r = await api('roster_claims?status=eq.pendente&select=id');
+    if(!r.length) return;
+    links.forEach(a => {
+      const b = document.createElement('span');
+      b.className = 'nav-badge';
+      b.textContent = r.length + (r.length === 1 ? ' pedido' : ' pedidos');
+      a.appendChild(b);
+    });
+  }catch(e){ /* migração ainda não aplicada ou sem rede: sem aviso */ }
+}
+
 /* ---------- diálogos ---------- */
 function garantirDialogo(){
   let d = document.getElementById('dlg');

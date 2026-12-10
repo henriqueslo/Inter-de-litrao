@@ -176,9 +176,10 @@ test.describe('admin: auditoria automática (axe)', () => {
   });
 
   test('admin-elenco: elenco e nomes das fichas', async ({ page }) => {
-    await mockSupabase(page, { admin: true });
+    await mockSupabase(page, { admin: true, pendingClaims: [{ id: 5, email: 'novato@teste.com', created_at: '2026-12-09T10:00:00Z', roster_id: 2, roster: { name: 'Beltrano Silva' } }] });
     await adminSession(page);
     await page.goto('/admin-elenco.html');
+    await expect(page.locator('#claimsList')).toContainText('novato@teste.com');
     await expect(page.locator('#namesList')).toContainText('Ciclano');
     await semProblemasDeAcessibilidade(page);
   });
