@@ -7,28 +7,68 @@ async function onAdminReady(){
 
 /* ---------- NOMES DAS FICHAS TÉCNICAS (unificação) ---------- */
 let NAMES_CACHE = [];
+let NAMES_FLASH = null; // { name, ok, text }: resultado da última unificação, mostrado após recarregar
+
+const normName = s => String(s ?? '').trim().toLowerCase();
+
+/** Busca todas as escalações em páginas de 1000 (limite do PostgREST). */
+async function fetchAllLineupRows(){
+  const rows = [];
+  for(let off = 0; ; off += 1000){
+    const res = await fetch(
+      `${SUPABASE_URL}/rest/v1/lineup_entries?select=match_id,player_name,roster_id,gols,assistencias&order=id.asc&limit=1000&offset=${off}`,
+      { headers: authHeaders() }
+    );
+    if(res.status === 401) return null;
+    const page = await okJson(res);
+    rows.push(...page);
+    if(page.length < 1000) return rows;
+  }
+}
+
+/** Situação de um nome em relação ao elenco:
+ *  linked  = todas as fichas ligadas a um jogador
+ *  partial = só parte das fichas ligada
+ *  same    = o nome é igual ao de alguém do elenco, mas as fichas NÃO estão ligadas (o ranking soma separado)
+ *  free    = jogador avulso (fora do elenco) */
+function nameStatus(entry){
+  if(entry.linkedRows === entry.rows && entry.rosterIds.size === 1) return 'linked';
+  if(entry.linkedRows > 0) return 'partial';
+  return rosterMatchByName(entry.name) ? 'same' : 'free';
+}
+
+/** Jogador do elenco com o mesmo nome (ignora maiúsculas e espaços); só vale se for único. */
+function rosterMatchByName(name){
+  const found = ROSTER_CACHE.filter(r => normName(r.name) === normName(name));
+  return found.length === 1 ? found[0] : null;
+}
 
 async function loadLineupNames(){
   const el = document.getElementById('namesList');
   el.innerHTML = '<p class="loading">Carregando...</p>';
   try{
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/lineup_entries?select=match_id,player_name,roster_id,gols,assistencias`, { headers: authHeaders() });
-    if(res.status === 401){ doLogout(); return; }
-    const rows = await okJson(res);
+    const rows = await fetchAllLineupRows();
+    if(rows === null){ doLogout(); return; }
 
-    const agg = {};
-    rows.forEach(r=>{
+    const agg = new Map();
+    for(const r of rows){
       const n = r.player_name;
-      if(!agg[n]) agg[n] = { name:n, jogos:new Set(), gols:0, assist:0, rosterId:null };
-      if(r.roster_id != null) agg[n].rosterId = r.roster_id;
-      agg[n].jogos.add(r.match_id);
-      agg[n].gols += r.gols || 0;
-      agg[n].assist += r.assistencias || 0;
-    });
+      const e = agg.get(n) ?? { name:n, partidas:new Set(), gols:0, assist:0, rows:0, linkedRows:0, rosterIds:new Set() };
+      e.rows++;
+      if(r.roster_id != null){ e.linkedRows++; e.rosterIds.add(r.roster_id); }
+      e.partidas.add(r.match_id);
+      e.gols += r.gols || 0;
+      e.assist += r.assistencias || 0;
+      agg.set(n, e);
+    }
 
-    const rosterNames = new Set(ROSTER_CACHE.map(r => r.name));
-    NAMES_CACHE = Object.values(agg)
-      .map(a => ({ name:a.name, jogos:a.jogos.size, gols:a.gols, assist:a.assist, noElenco: rosterNames.has(a.name) || a.rosterId != null }))
+    NAMES_CACHE = [...agg.values()]
+      .map(e => {
+        const status = nameStatus(e);
+        const rosterId = e.rosterIds.size === 1 ? [...e.rosterIds][0] : null;
+        return { name:e.name, jogos:e.partidas.size, gols:e.gols, assist:e.assist,
+                 rows:e.rows, linkedRows:e.linkedRows, status, rosterId };
+      })
       .sort((a,b) => a.name.localeCompare(b.name, 'pt-BR'));
 
     renderNamesList();
@@ -37,29 +77,54 @@ async function loadLineupNames(){
   }
 }
 
+function nameTagHtml(n){
+  const base = 'margin-left:6px;';
+  if(n.status === 'linked'){
+    const r = ROSTER_CACHE.find(x => x.id === n.rosterId);
+    const label = r && normName(r.name) !== normName(n.name) ? `vinculado a ${esc(r.name)}` : 'no elenco';
+    return `<span class="link-tag linked" style="${base}">${label}</span>`;
+  }
+  if(n.status === 'partial'){
+    return `<span class="link-tag" style="${base} background:#fff3cd; color:#664d03;">só ${n.linkedRows} de ${n.rows} fichas vinculadas</span>`;
+  }
+  if(n.status === 'same'){
+    return `<span class="link-tag" style="${base} background:#fff3cd; color:#664d03;">igual ao elenco, mas não vinculado</span>`;
+  }
+  return `<span class="link-tag" style="${base} background:#fdece9; color:#7a1f1f;">fora do elenco</span>`;
+}
+
 function renderNamesList(){
   const el = document.getElementById('namesList');
   if(NAMES_CACHE.length === 0){
     el.innerHTML = '<p class="loading">Nenhuma ficha técnica lançada ainda.</p>';
     return;
   }
-  const foraDoElenco = NAMES_CACHE.filter(n => !n.noElenco).length;
-  const aviso = foraDoElenco > 0
-    ? `<p style="font-size:12.5px; color:#7a1f1f; background:#fdece9; border:1px dashed var(--vermelho); border-radius:8px; padding:9px 11px; margin-bottom:12px;">
-         ⚠️ ${foraDoElenco} nome${foraDoElenco===1?'':'s'} não confere${foraDoElenco===1?'':'m'} com o elenco cadastrado.
-         Pode ser jogador avulso (tudo certo) ou grafia diferente do mesmo jogador (aí vale unificar).
-       </p>`
+  const precisaVincular = NAMES_CACHE.filter(n => n.status === 'same' || n.status === 'partial').length;
+  const avulsos = NAMES_CACHE.filter(n => n.status === 'free').length;
+  const avisos = [];
+  if(precisaVincular > 0){
+    avisos.push(`${precisaVincular} nome${precisaVincular===1?'':'s'} do elenco com fichas <b>sem vínculo</b>: o ranking soma essas fichas à parte (pode aparecer o mesmo jogador duas vezes). Clique em <b>Unificar</b> para ligar.`);
+  }
+  if(avulsos > 0){
+    avisos.push(`${avulsos} nome${avulsos===1?'':'s'} fora do elenco. Pode ser jogador avulso (tudo certo) ou grafia diferente de alguém do elenco (aí vale unificar).`);
+  }
+  const aviso = avisos.length
+    ? `<p style="font-size:12.5px; color:#7a1f1f; background:#fdece9; border:1px dashed var(--vermelho); border-radius:8px; padding:9px 11px; margin-bottom:12px;">${avisos.join('<br>')}</p>`
     : '';
 
-  const opcoes = ROSTER_CACHE.map(r => `<option value="${esc(r.name||'')}">${esc(r.name)}</option>`).join('');
-
-  el.innerHTML = aviso + NAMES_CACHE.map((n, i) => `
+  el.innerHTML = aviso + NAMES_CACHE.map((n, i) => {
+    // já sugere o jogador certo: o ligado hoje ou o de nome igual
+    const sugerido = n.rosterId ?? rosterMatchByName(n.name)?.id ?? '';
+    const opcoes = ROSTER_CACHE.map(r =>
+      `<option value="${r.id}" ${r.id === sugerido ? 'selected' : ''}>${esc(r.name)}</option>`).join('');
+    const flash = NAMES_FLASH && NAMES_FLASH.name === n.name
+      ? `<p class="${NAMES_FLASH.ok ? 'success-msg' : 'error-msg'}">${esc(NAMES_FLASH.text)}</p>` : '';
+    return `
     <div class="player-item" id="name-${i}">
       <div class="info">
         <div style="font-weight:700; font-size:14px;">
           ${esc(n.name)}
-          ${n.noElenco ? '<span class="link-tag linked" style="margin-left:6px;">no elenco</span>'
-                       : '<span class="link-tag" style="margin-left:6px; background:#fdece9; color:#7a1f1f;">fora do elenco</span>'}
+          ${nameTagHtml(n)}
         </div>
         <div style="font-size:12px; color:#5c5646; margin:4px 0 8px;">
           ${n.jogos} jogo${n.jogos===1?'':'s'} · ${n.gols} gol${n.gols===1?'':'s'} · ${n.assist} assistência${n.assist===1?'':'s'}
@@ -71,28 +136,33 @@ function renderNamesList(){
           </select>
           <button class="btn btn-ouro btn-sm" onclick="mergeName(${i})">Unificar</button>
         </div>
-        <div id="nameMsg-${i}" aria-live="polite"></div>
+        <div id="nameMsg-${i}" aria-live="polite">${flash}</div>
       </div>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
+  NAMES_FLASH = null;
 }
 
 async function mergeName(i){
   const item = NAMES_CACHE[i];
-  const destino = document.getElementById(`mergeTo-${i}`).value;
+  const destinoId = Number(document.getElementById(`mergeTo-${i}`).value);
   const msgEl = document.getElementById(`nameMsg-${i}`);
-  if(!destino){ msgEl.innerHTML = '<p class="error-msg">Escolha o jogador de destino.</p>'; return; }
-  if(destino === item.name){ msgEl.innerHTML = '<p class="error-msg">Escolha um nome diferente.</p>'; return; }
+  if(!destinoId){ msgEl.innerHTML = '<p class="error-msg">Escolha o jogador de destino.</p>'; return; }
 
-  const destinoAtual = NAMES_CACHE.find(n => n.name === destino);
-  const resumo = destinoAtual
-    ? `\n\nDepois da unificação, "${destino}" fica com aproximadamente ${destinoAtual.gols + item.gols} gols e ${destinoAtual.assist + item.assist} assistências.`
-    : `\n\n"${destino}" ainda não tem fichas — vai passar a ter ${item.gols} gols e ${item.assist} assistências.`;
-
-  const alvo = ROSTER_CACHE.find(r => r.name === destino);
+  const alvo = ROSTER_CACHE.find(r => r.id === destinoId);
   if(!alvo){ msgEl.innerHTML = '<p class="error-msg">Jogador de destino não encontrado no elenco.</p>'; return; }
+  // só bloqueia se já está 100% ligado a esse mesmo jogador
+  if(item.status === 'linked' && item.rosterId === alvo.id){
+    msgEl.innerHTML = '<p class="error-msg">Essas fichas já estão vinculadas a esse jogador.</p>';
+    return;
+  }
 
-  if(!confirm(`Vincular as fichas de "${item.name}" ao jogador "${destino}" do elenco?${resumo}\n\nO nome original continua guardado nas fichas (${item.jogos} jogo(s)); só passa a contar como "${destino}" nos números.`)) return;
+  const jaTem = NAMES_CACHE.filter(n => n.rosterId === alvo.id && n.name !== item.name);
+  const gols = jaTem.reduce((s,n) => s + n.gols, 0) + item.gols;
+  const assist = jaTem.reduce((s,n) => s + n.assist, 0) + item.assist;
+  const resumo = `\n\nDepois disso, "${alvo.name}" soma ${gols} gol${gols===1?'':'s'} e ${assist} assistência${assist===1?'':'s'} nas fichas ligadas.`;
+
+  if(!confirm(`Vincular as fichas de "${item.name}" ao jogador "${alvo.name}" do elenco?${resumo}\n\nO nome original continua guardado nas fichas (${item.jogos} jogo(s)); só passa a contar como "${alvo.name}" nos números.`)) return;
 
   msgEl.innerHTML = '<p class="loading" style="padding:4px;">Vinculando...</p>';
   try{
@@ -101,7 +171,16 @@ async function mergeName(i){
       headers: authHeaders(),
       body: JSON.stringify({ p_nome: item.name, p_roster_id: alvo.id })
     });
-    if(!res.ok){ msgEl.innerHTML = '<p class="error-msg">Erro ao vincular.</p>'; return; }
+    if(res.status === 401){ doLogout(); return; }
+    if(!res.ok){ msgEl.innerHTML = '<p class="error-msg">Erro ao vincular. Veja se o SQL da fase 3b foi rodado no Supabase.</p>'; return; }
+    // a função devolve quantas fichas mudaram; 0 = o banco (RLS) não deixou alterar nada
+    const n = await res.json().catch(() => null);
+    if(typeof n === 'number' && n === 0){
+      msgEl.innerHTML = '<p class="error-msg">Nenhuma ficha foi alterada. Sua conta tem permissão de admin para editar escalações?</p>';
+      return;
+    }
+    NAMES_FLASH = { name: item.name, ok: true,
+      text: typeof n === 'number' ? `${n} ficha${n===1?'':'s'} vinculada${n===1?'':'s'} a ${alvo.name}.` : `Vinculado a ${alvo.name}.` };
     await loadLineupNames();
   }catch(e){
     msgEl.innerHTML = '<p class="error-msg">Erro de conexão.</p>';
