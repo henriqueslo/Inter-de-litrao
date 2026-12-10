@@ -1,7 +1,7 @@
 /* Estilos específicos de admin-elenco.html */
   .wrap{max-width:640px; margin:0 auto; padding:20px 16px 60px;}
 
-  input[type=text], input[type=email], input[type=password]{
+  input[type=text], input[type=email], input[type=password], input[type=search]{
     width:100%; padding:9px 10px; border-radius:8px; border:1.5px solid var(--line-strong);
     font-family:'Work Sans'; font-size:14px; background:var(--campo); color:var(--preto);
   }
@@ -31,3 +31,26 @@
   .link-tag.linked{background:#eafbee; color:#1d4b28;}
 
   .link-tag.free{background:var(--osso-2); color:var(--muted);}
+
+  .chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
+  .chip{min-height:40px; padding:0 12px; border:1.5px solid var(--line-strong); border-radius:999px; background:var(--surface); color:var(--ink); font:inherit; font-size:13px; font-weight:600; cursor:pointer; touch-action:manipulation;}
+  .chip b{margin-left:4px; font-variant-numeric:tabular-nums;}
+  .chip[aria-pressed="true"]{background:var(--veludo); color:var(--on-dark); border-color:var(--veludo);}
+  .chip[aria-pressed="true"] b{color:var(--ambar);}
+  .search-box input[type=search]{min-height:44px;}
+  .pilula{display:inline-block; padding:1px 8px; border-radius:999px; font-size:11px; font-weight:700; border:1px solid var(--line-strong); background:var(--surface-2); color:var(--ink);}
+  .pilula.ok{background:var(--win-bg); border-color:var(--win); color:var(--win);}
+  .sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;}
+
+  /* linha compacta do elenco */
+  .jog{background:var(--surface); border:1px solid var(--line); border-radius:12px; margin-bottom:6px; color:var(--ink);}
+  .jog[hidden]{display:none;}
+  .jog-sum{display:flex; align-items:center; gap:10px; min-height:52px; padding:6px 12px; cursor:pointer; list-style:none;}
+  .jog-sum::-webkit-details-marker{display:none;}
+  .jog-pos{flex:none; min-width:40px; height:30px; display:inline-flex; align-items:center; justify-content:center; padding:0 6px; border-radius:8px; background:var(--veludo); color:var(--ambar); font-size:12px; font-weight:800;}
+  .jog-who{flex:1; min-width:0; display:flex; flex-direction:column;}
+  .jog-who b{font-size:14.5px; overflow-wrap:anywhere;}
+  .jog-who small{font-size:12px; color:var(--muted);}
+  .lr-chev{flex:none; color:var(--muted); transition:transform .15s;}
+  .jog[open] .lr-chev{transform:rotate(180deg);}
+  .jog-body{padding:4px 12px 12px; border-top:1px solid var(--line);}
