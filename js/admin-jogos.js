@@ -252,6 +252,7 @@ async function loadLineup(matchId){
         <button class="btn btn-ouro" data-act="save-ficha" data-match="${matchId}">Salvar ficha</button>
       </div>
       <div id="lineupMsg-${matchId}" aria-live="polite"></div>`;
+    el.querySelectorAll('.lineup-row').forEach(l => atualizarResumo(l.dataset.row));
     atualizarConta(matchId);
   }catch(e){
     if(!e.expirada) el.innerHTML = `<p class="error-msg">${esc(erroTexto(e, 'Erro ao carregar escalação'))}</p>`;
@@ -264,20 +265,38 @@ function lineupRowHtml(matchId, p, novo){
     <div class="lr-head">
       <input type="number" class="lr-num" id="lnum-${id}" min="0" max="999" value="${p.shirt_number ?? ''}" placeholder="Nº" aria-label="Número da camisa">
       <input type="text" class="lr-name" id="lname-${id}" list="playerRosterList" maxlength="60" value="${esc(p.player_name||'')}" placeholder="Nome do jogador" aria-label="Nome do jogador" data-autofill>
-      <input type="text" class="lr-pos" id="lpos-${id}" list="posList" maxlength="20" value="${esc(p.position||'')}" placeholder="Posição" aria-label="Posição">
+      <button type="button" class="lr-x" data-act="delete-lineup" data-match="${matchId}" data-row="${id}" aria-label="Remover jogador" title="Remover da ficha">✕</button>
     </div>
-    <div class="stat-inputs">
+    <div class="lr-stats">
       <div class="stat-cell"><label for="lgols-${id}">Gols</label>${stepperHtml(`lgols-${id}`, 'gols', 0, 50, p.gols ?? 0)}</div>
       <div class="stat-cell"><label for="lassist-${id}">Assistências</label>${stepperHtml(`lassist-${id}`, 'assistências', 0, 50, p.assistencias ?? 0)}</div>
-      <div class="stat-cell"><label for="lam-${id}">Amarelo</label>${stepperHtml(`lam-${id}`, 'amarelos', 0, 10, p.amarelo ?? 0)}</div>
-      <div class="stat-cell"><label for="lve-${id}">Vermelho</label>${stepperHtml(`lve-${id}`, 'vermelhos', 0, 10, p.vermelho ?? 0)}</div>
-      <div class="stat-cell"><label for="lgc-${id}">Gol contra</label>${stepperHtml(`lgc-${id}`, 'gols contra', 0, 10, p.gols_contra ?? 0)}</div>
     </div>
-    <div class="lr-foot">
-      <label class="mvp-label"><input type="checkbox" class="mvp-box" id="lmvp-${id}" ${p.mvp ? 'checked' : ''}> MVP da partida</label>
-      <button type="button" class="btn btn-vermelho btn-sm" data-act="delete-lineup" data-match="${matchId}" data-row="${id}">Remover</button>
-    </div>
+    <details class="lr-mais" id="mais-${id}">
+      <summary>Mais <span class="lr-resumo" id="resumo-${id}"></span></summary>
+      <div class="lr-mais-body">
+        <div class="lr-pos-wrap"><label for="lpos-${id}">Posição</label><input type="text" class="lr-pos" id="lpos-${id}" list="posList" maxlength="20" value="${esc(p.position||'')}" placeholder="Ex.: ZAG"></div>
+        <div class="stat-inputs">
+          <div class="stat-cell"><label for="lam-${id}">Amarelo</label>${stepperHtml(`lam-${id}`, 'amarelos', 0, 10, p.amarelo ?? 0)}</div>
+          <div class="stat-cell"><label for="lve-${id}">Vermelho</label>${stepperHtml(`lve-${id}`, 'vermelhos', 0, 10, p.vermelho ?? 0)}</div>
+          <div class="stat-cell"><label for="lgc-${id}">Gol contra</label>${stepperHtml(`lgc-${id}`, 'gols contra', 0, 10, p.gols_contra ?? 0)}</div>
+        </div>
+        <label class="mvp-label"><input type="checkbox" class="mvp-box" id="lmvp-${id}" ${p.mvp ? 'checked' : ''}> MVP da partida</label>
+      </div>
+    </details>
   </div>`;
+}
+
+/* Resumo curto do que está escondido em "Mais" (posição, cartões, gol contra, MVP) */
+function atualizarResumo(id){
+  const el = $(`resumo-${id}`); if(!el) return;
+  const n = (p) => Number(($(`${p}-${id}`) || {}).value) || 0;
+  const partes = [];
+  const pos = ($(`lpos-${id}`) || {}).value; if(pos && pos.trim()) partes.push(pos.trim());
+  if(n('lam')) partes.push(`Am ${n('lam')}`);
+  if(n('lve')) partes.push(`Verm ${n('lve')}`);
+  if(n('lgc')) partes.push(`GC ${n('lgc')}`);
+  if($(`lmvp-${id}`) && $(`lmvp-${id}`).checked) partes.push('MVP');
+  el.textContent = partes.join(' · ');
 }
 
 /* "Quem jogou?": escolhe do elenco, em vez de digitar nome por nome */
@@ -323,6 +342,7 @@ function adicionarLinhas(matchId, itens){
     box.insertAdjacentHTML('beforeend', lineupRowHtml(matchId, p, true));
     const linha = $(`lineup-${p.id}`);
     linha.dataset.alterado = '1';
+    atualizarResumo(p.id);
     ultimo = linha;
     n++;
   });
@@ -557,6 +577,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('input', (e) => {
   const id = idDoJogoDe(e.target);
   if(id !== null){ atualizarConta(id); atualizarStatusFicha(id); }
+  const linha = e.target.closest && e.target.closest('.lineup-row'); if(linha) atualizarResumo(linha.dataset.row);
   const filtro = e.target.dataset && e.target.dataset.pickFilter;
   if(filtro){
     const q = QL.norm(e.target.value);
@@ -570,7 +591,7 @@ document.addEventListener('change', (e) => {
   if(e.target.matches('.mvp-box') && e.target.checked){
     const caixa = e.target.closest('.lineup-rows');
     caixa.querySelectorAll('.mvp-box').forEach(o => {
-      if(o !== e.target && o.checked){ o.checked = false; o.closest('.lineup-row').dataset.alterado = '1'; }
+      if(o !== e.target && o.checked){ o.checked = false; const l = o.closest('.lineup-row'); l.dataset.alterado = '1'; atualizarResumo(l.dataset.row); }
     });
     const id = idDoJogoDe(e.target); if(id !== null) atualizarStatusFicha(id);
   }
