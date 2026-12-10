@@ -62,7 +62,7 @@ function erroTexto(e, padrao){
 
 /* Mostra "N pedidos" nos links para a página Elenco quando há pedidos de vínculo esperando (não aparece na própria página) */
 async function marcarPedidosPendentes(){
-  const links = [...document.querySelectorAll('a[href="admin-elenco.html"]')];
+  const links = [...document.querySelectorAll('a[href="admin-elenco.html"]:not([aria-current])')];
   if(!links.length) return;
   try{
     const r = await api('roster_claims?status=eq.pendente&select=id');
