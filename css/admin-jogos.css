@@ -48,36 +48,6 @@
 
   .lineup-block-title{font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); margin-bottom:10px;}
 
-  .lineup-row{
-    background:var(--campo); border:1px solid var(--line); border-radius:12px; padding:2px 12px; margin-bottom:6px;
-  }
-  .lineup-row.lineup-nova{border:1.5px dashed var(--ambar);}
-  .lineup-row[data-alterado]{border-left:4px solid var(--ambar);}
-  .lineup-row input[type=text], .lineup-row input[type=number]{padding:8px; font-size:15px; min-height:44px;}
-  .lr-sum{display:flex; align-items:center; gap:10px; min-height:56px; padding:6px 0; cursor:pointer; list-style:none;}
-  .lr-sum::-webkit-details-marker{display:none;}
-  .lr-badge{flex:none; display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:50%; background:var(--veludo); color:var(--ambar); font-weight:800; font-size:14px; font-variant-numeric:tabular-nums;}
-  .lr-who{flex:1; min-width:0; text-align:left; display:flex; flex-direction:column; line-height:1.2;}
-  .lr-who b{font-size:15px; overflow-wrap:break-word;}
-  .lr-who small{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px;}
-  .lr-sub{display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; margin-top:2px;}
-  .lr-pills{display:flex; flex-wrap:wrap; gap:4px;}
-  .pill{font-size:10.5px; font-weight:700; padding:1px 7px; border-radius:999px; background:var(--surface-2); color:var(--ink); border:1px solid var(--line);}
-  .pill-gol{background:var(--veludo); color:var(--on-dark); border-color:var(--veludo);}
-  .pill-mvp{background:var(--ambar); color:var(--veludo); border-color:var(--ambar);}
-  .pill-am{background:#F3D567; border-color:#D9B93A;}
-  .pill-vm{background:#B8322A; color:#fff; border-color:#B8322A;}
-  .pill-gc{background:#F7E1DE; border-color:var(--loss);}
-  .pill-vazio{font-size:11px; color:var(--muted);}
-  .lr-chev{flex:none; color:var(--muted); font-size:12px; transition:transform .15s;}
-  .lineup-row[open] .lr-chev{transform:rotate(180deg);}
-  .lr-body{padding:6px 0 4px; border-top:1px dashed var(--line); margin-top:4px;}
-  .lr-head{display:grid; grid-template-columns:56px 1fr; gap:6px; margin:8px 0;}
-  .lr-head .lr-pos{grid-column:1 / -1;}
-  .lr-head .lr-name{font-weight:700;}
-  .lr-foot{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px;}
-  .lr-del{min-height:40px; padding:0 12px; border:1.5px solid var(--loss); border-radius:10px; background:transparent; color:var(--loss); font-weight:700; font-size:13px; cursor:pointer;}
-  .lr-del:hover{background:#F7E1DE;}
   .stat-inputs{display:grid; grid-template-columns:repeat(auto-fit, minmax(96px, 1fr)); gap:6px 10px;}
   .stat-cell label{margin:0 0 3px; font-size:11px;}
   .stepper{display:flex; align-items:stretch; gap:4px;}
@@ -101,18 +71,6 @@
   .conta-placar.erro{border-color:var(--loss); background:#F7E1DE;}
   .conta-placar .btn{margin-top:6px;}
 
-  /* "Quem jogou?" */
-  .quem-jogou{background:var(--surface-2); border-radius:12px; margin:4px 0 12px;}
-  .quem-jogou > summary{cursor:pointer; list-style:none; padding:12px 14px; min-height:44px; display:flex; align-items:center; font-weight:700; font-size:14px;}
-  .quem-jogou > summary::-webkit-details-marker{display:none;}
-  .quem-jogou > summary::before{content:"+"; display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; margin-right:8px; border-radius:50%; background:var(--veludo); color:var(--ambar); font-size:15px;}
-  .quem-jogou[open] > summary::before{content:"−";}
-  .picker-body{padding:0 14px 14px;}
-  .pick-list{max-height:240px; overflow-y:auto; background:var(--campo); border:1px solid var(--line); border-radius:10px; margin:8px 0;}
-  .pick-item{display:flex; align-items:center; gap:10px; min-height:44px; padding:6px 12px; margin:0; font-size:14px; text-transform:none; letter-spacing:0; color:var(--ink); font-weight:600; border-top:1px solid var(--line); cursor:pointer;}
-  .pick-item:first-child{border-top:none;}
-  .pick-item input{width:20px; height:20px; accent-color:var(--veludo);}
-  .pick-item small{margin-left:auto; color:var(--muted); font-weight:500;}
   .avulso{margin-top:14px; padding-top:10px; border-top:1px dashed var(--line-strong);}
   .avulso-row{display:flex; gap:8px; align-items:center;}
   .avulso-row input{flex:1; min-width:0;}

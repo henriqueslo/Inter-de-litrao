@@ -91,4 +91,12 @@ run -f supabase/v2/007-rollback.sql
 run -f supabase/v2/007-rollback.sql
 run -c "do \$\$ begin assert not exists (select 1 from information_schema.columns where table_schema='public' and column_name in ('gols_contra_adv','gols_contra')), 'colunas removidas'; assert (select count(*) from information_schema.tables where table_schema='v2_arquivo' and table_name like '%gols\_contra\_%') >= 2, 'arquivo guardado'; end \$\$;"
 run -f supabase/v2/007-gol-contra.sql   # reaplica depois do rollback
+# ---- F5.3: formação e lugar no campo (008) com rollback ----
+run -f supabase/v2/008-formacao.sql
+run -f supabase/v2/008-formacao.sql
+run -f tests/db/test-formacao.sql
+run -f supabase/v2/008-rollback.sql
+run -f supabase/v2/008-rollback.sql
+run -c "do \$\$ begin assert not exists (select 1 from information_schema.columns where table_schema='public' and column_name in ('formation','slot')), 'colunas removidas'; assert (select count(*) from information_schema.tables where table_schema='v2_arquivo' and (table_name like 'matches\_formation\_%' or table_name like 'lineup\_entries\_slot\_%')) >= 2, 'arquivo guardado'; end \$\$;"
+run -f supabase/v2/008-formacao.sql   # reaplica depois do rollback
 echo "✓ banco ok (migração, testes e ensaio de rollback)"
