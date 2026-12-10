@@ -28,7 +28,6 @@ async function abrir(page, { fichas, elenco = ELENCO, rpc }) {
     });
   }
   await adminSession(page);
-  page.on('dialog', (d) => d.accept());
   await page.goto('/admin-elenco.html');
   await expect(page.locator('#namesList')).toContainText('Antônio');
   return calls;
@@ -50,6 +49,7 @@ test.describe('admin-elenco: unificar nomes', () => {
     await expect(semVinculo.locator('select')).toHaveValue('1'); // já vem com o Antônio escolhido
 
     await semVinculo.getByRole('button', { name: 'Unificar' }).click();
+    await page.locator('#dlgOk').click();
 
     await expect.poll(() => calls.find((c) => c.url.includes('/rpc/vincular_nome_ao_elenco'))).toBeTruthy();
     const rpc = calls.find((c) => c.url.includes('/rpc/vincular_nome_ao_elenco'));
@@ -70,6 +70,7 @@ test.describe('admin-elenco: unificar nomes', () => {
     const linhaDirun = item(page, 'Dirun');
     await linhaDirun.locator('select').selectOption({ label: 'Rafael Dirun' });
     await linhaDirun.getByRole('button', { name: 'Unificar' }).click();
+    await page.locator('#dlgOk').click();
     await expect(linhaDirun).toContainText('Nenhuma ficha foi alterada');
   });
 
