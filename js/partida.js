@@ -156,10 +156,23 @@ async function renderVoteArea(match, lineup, matchId){
     return;
   }
 
-  if(!playerRoster){
+  if(!playerRoster && playerClaim && playerClaim.status === 'pendente'){
     el.innerHTML = `<div class="vote-card">
       <div class="vote-title">Craque da Partida</div>
-      <div class="vote-sub">Sua conta ainda não está vinculada a um atleta do elenco. Escolha seu nome pra liberar o voto:</div>
+      <div class="vote-sub">Pedido enviado: você pediu para vincular a conta ao nome <b>${esc(playerClaim.roster ? playerClaim.roster.name : '')}</b>. Assim que um admin aprovar, você já pode votar.</div>
+      <div class="row-actions" style="margin-top:10px;"><button class="btn btn-outline btn-sm" onclick="cancelarPedidoSubmit()">Cancelar pedido</button></div>
+      <div id="voteMsg" role="status" aria-live="polite"></div>
+    </div>`;
+    return;
+  }
+
+  if(!playerRoster){
+    const recusado = playerClaim && playerClaim.status === 'recusado'
+      ? `<p class="error-msg">Seu último pedido (${esc(playerClaim.roster ? playerClaim.roster.name : '')}) não foi aprovado. Confira o nome e peça de novo, ou fale com um admin.</p>` : '';
+    el.innerHTML = `<div class="vote-card">
+      <div class="vote-title">Craque da Partida</div>
+      <div class="vote-sub">Sua conta ainda não está vinculada a um atleta do elenco. Escolha seu nome e peça o vínculo; um admin confirma antes de liberar o voto:</div>
+      ${recusado}
       <div id="claimArea">${await claimFormHtml()}</div>
       <div id="voteMsg" role="status" aria-live="polite"></div>
     </div>`;
@@ -213,7 +226,7 @@ async function claimFormHtml(){
       <label>Seu nome no elenco</label>
       <select id="claimRosterId"><option value="">Selecione...</option>${options}</select>
       <div class="row-actions" style="margin-top:10px;">
-        <button class="btn btn-ouro btn-sm" onclick="claimRosterSubmit()">Vincular minha conta</button>
+        <button class="btn btn-ouro btn-sm" onclick="claimRosterSubmit()">Pedir vínculo</button>
       </div>
     `;
   }catch(e){
@@ -287,16 +300,17 @@ async function claimRosterSubmit(){
   const msgEl = document.getElementById('voteMsg');
   if(!rosterId){ msgEl.textContent = 'Selecione seu nome.'; msgEl.className='vote-msg err'; return; }
   try{
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/claim_roster`, {
-      method: 'POST',
-      headers: { ...playerHeaders(), Prefer: 'return=representation' },
-      body: JSON.stringify({ target_roster_id: Number(rosterId) })
-    });
-    if(!res.ok){ msgEl.textContent = 'Erro ao vincular. Talvez esse nome já tenha sido escolhido por outra pessoa.'; msgEl.className='vote-msg err'; return; }
+    await pedirVinculo(rosterId);
     location.reload();
   }catch(e){
-    msgEl.textContent = 'Erro de conexão.'; msgEl.className='vote-msg err';
+    msgEl.textContent = e.message && !/fetch|network/i.test(e.message) ? e.message : 'Erro de conexão.'; msgEl.className='vote-msg err';
   }
+}
+
+async function cancelarPedidoSubmit(){
+  const msgEl = document.getElementById('voteMsg');
+  try{ await cancelarPedidoVinculo(); location.reload(); }
+  catch(e){ msgEl.textContent = e.message || 'Erro de conexão.'; msgEl.className='vote-msg err'; }
 }
 
 async function submitVote(matchId){
