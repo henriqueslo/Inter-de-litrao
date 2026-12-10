@@ -13,7 +13,7 @@ module.exports = defineConfig({
   },
   // O site é estático: basta servir a pasta do projeto.
   webServer: {
-    command: 'python3 -m http.server 8123 --bind 127.0.0.1',
+    command: 'node tests/serve.js 8123',
     url: 'http://127.0.0.1:8123/index.html',
     reuseExistingServer: !process.env.CI,
   },

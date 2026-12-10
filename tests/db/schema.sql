@@ -12,7 +12,7 @@ grant usage on schema public to anon, authenticated;
 create table public.matches(id bigserial primary key, date date, opponent text);
 create table public.roster(id bigserial primary key, name text, position text, user_id uuid unique references auth.users(id));
 create table public.admins(user_id uuid primary key references auth.users(id));
-create table public.lineup_entries(id bigserial primary key, match_id bigint references matches(id) on delete cascade, player_name text not null, gols int default 0, assistencias int default 0);
+create table public.lineup_entries(id bigserial primary key, match_id bigint references matches(id) on delete cascade, player_name text not null, gols int default 0, assistencias int default 0, shirt_number int, position text);
 alter table matches enable row level security; alter table roster enable row level security;
 alter table admins enable row level security; alter table lineup_entries enable row level security;
 create policy "Leitura publica lineup" on lineup_entries for select using (true);
