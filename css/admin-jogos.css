@@ -1,7 +1,7 @@
 /* Estilos específicos de admin.html */
   .wrap{max-width:680px; margin:0 auto; padding:20px 16px 60px;}
 
-  input[type=text], input[type=email], input[type=password], input[type=number], input[type=date]{
+  input[type=text], input[type=email], input[type=password], input[type=number], input[type=date], input[type=search], .wrap select{
     width:100%; padding:9px 10px; border-radius:8px; border:1.5px solid var(--line-strong);
     font-family:'Work Sans'; font-size:14px; background:var(--campo); color:var(--preto);
   }
@@ -103,3 +103,38 @@
 .score-gap{margin-top:10px;}
 .label-tight{margin:0 0 4px;}
 .label-inline{margin:0;}
+
+  /* painel "Hoje" */
+  .hoje{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px; margin:0 0 14px;}
+  .hoje-titulo{margin:0 0 6px; font-size:15px;}
+  .hoje-prox{margin:0 0 10px; font-size:13.5px; color:var(--muted); max-width:none;}
+  .hoje-prox b{color:var(--ink);}
+  .hoje-grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px;}
+  .hoje-item{display:flex; align-items:center; gap:10px; min-height:52px; padding:8px 12px; border-radius:12px; border:1.5px solid var(--line); background:var(--campo); color:var(--ink); font:inherit; text-align:left; text-decoration:none;}
+  .hoje-item b{flex:none; min-width:30px; text-align:center; font-size:20px; font-variant-numeric:tabular-nums;}
+  .hoje-item span{font-size:12.5px; line-height:1.3;}
+  .hoje-item.pede{border-color:var(--ambar); background:var(--gold-soft); cursor:pointer; font-weight:700;}
+  .hoje-item.pede b{background:var(--veludo); color:var(--ambar); border-radius:999px; padding:2px 8px; font-size:16px;}
+  .hoje-item.pede:hover{background:#F6E7B6;}
+  .hoje-item.ok{color:var(--muted);}
+  .hoje-item.ok b{color:var(--win);}
+
+  /* barra de busca e filtros */
+  .lista-barra{margin:0 0 10px;}
+  .lista-barra input[type=search]{width:100%; min-height:44px;}
+  .chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
+  .chip{min-height:40px; padding:0 12px; border:1.5px solid var(--line-strong); border-radius:999px; background:var(--surface); color:var(--ink); font:inherit; font-size:13px; font-weight:600; cursor:pointer; touch-action:manipulation;}
+  .chip b{margin-left:4px; font-variant-numeric:tabular-nums;}
+  .chip[aria-pressed="true"]{background:var(--veludo); color:var(--on-dark); border-color:var(--veludo);}
+  .chip[aria-pressed="true"] b{color:var(--ambar);}
+  .mes-head{margin:16px 2px 8px; font-size:12px; font-weight:700; letter-spacing:.8px; text-transform:uppercase; color:var(--muted);}
+  .mes-head:first-child{margin-top:4px;}
+
+  /* selos no cartão do jogo */
+  .pilula{display:inline-block; margin:2px 4px 0 0; padding:1px 8px; border-radius:999px; font-size:11px; font-weight:700; border:1px solid var(--line-strong); background:var(--surface-2); color:var(--ink);}
+  .pilula.aviso{background:var(--gold-soft); border-color:#D9C27A; color:var(--accent-ink);}
+  .pilula.erro{background:#F7E1DE; border-color:var(--loss); color:#8A1C14;}
+  .res{flex:none; display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:50%; font-size:13px; font-weight:800; color:#fff; margin-right:6px;}
+  .res-v{background:var(--win);}
+  .res-e{background:#5B6068;}
+  .res-d{background:var(--loss);}

@@ -61,16 +61,21 @@
       <ol>
         <li><b>Adicione o jogo</b> no cartão de baixo: só a data é obrigatória. Adversário e placar podem ficar em branco.</li>
         <li><b>Toque num jogo da lista</b> para abri-lo. Lá dentro você acerta o placar e monta a <b>ficha técnica</b> (quem jogou, gols, assistências, cartões).</li>
-        <li>Use <b>Salvar jogo</b> para o placar e <b>Salvar</b> em cada jogador da ficha. Ao excluir, o site sempre pede confirmação.</li>
+        <li>Use <b>Salvar jogo</b> para o placar. Na ficha, escolha a <b>formação</b>, toque num lugar do campo para escalar o jogador, toque nele para lançar gols e cartões e termine com <b>Salvar ficha</b>. Ao excluir, o site sempre pede confirmação.</li>
       </ol>
     </div>
   </details>
+
+  <section class="hoje" aria-labelledby="hojeTitulo">
+    <h2 id="hojeTitulo" class="hoje-titulo">Hoje no admin</h2>
+    <div id="hojePainel" aria-live="polite"><p class="loading loading-sm">Carregando...</p></div>
+  </section>
 
   <div id="auditBanner"></div>
 
   <div class="card" data-sujo>
     <h2 class="card-title"><span class="passo" aria-hidden="true">1</span>Adicionar jogo</h2>
-    <p class="card-hint">Para uma data ainda sem adversário, marque “Data disponível pra marcar”.</p>
+    <p class="card-hint">Para uma data ainda sem adversário, escolha o tipo “Data livre”.</p>
     <label for="newDate">Data</label>
     <input type="date" id="newDate">
     <label for="newOpp">Adversário</label>
@@ -79,8 +84,12 @@
       <div><label for="newHome" style="margin:0 0 4px;">Gols Inter</label><input type="number" id="newHome"></div>
       <div><label for="newAway" style="margin:0 0 4px;">Gols adversário</label><input type="number" id="newAway"></div>
     </div>
-    <div class="checkbox-row"><input type="checkbox" id="newOpen"> <label for="newOpen" style="margin:0;">Data disponível pra marcar</label></div>
-    <div class="checkbox-row"><input type="checkbox" id="newFolga"> <label for="newFolga" style="margin:0;">Sem jogo (folga)</label></div>
+    <label for="newTipo">Tipo do jogo</label>
+    <select id="newTipo">
+      <option value="jogo">Jogo marcado</option>
+      <option value="livre">Data livre (disponível pra marcar)</option>
+      <option value="folga">Folga (sem jogo)</option>
+    </select>
     <label for="newNote">Observação (opcional)</label>
     <input type="text" id="newNote" placeholder="Ex: Quarta de Cinzas">
     <div class="row-actions">
@@ -92,6 +101,11 @@
   <div class="section-head">
     <h2><span class="passo passo-claro" aria-hidden="true">2</span>Todos os jogos</h2>
     <span class="hint">Toque num jogo para abrir</span>
+  </div>
+  <div class="lista-barra" id="listaTopo">
+    <label for="busca" class="sr-only">Buscar jogo por adversário, data ou observação</label>
+    <input type="search" id="busca" placeholder="Buscar adversário, data ou observação" autocomplete="off">
+    <div class="chips" id="filtros" role="group" aria-label="Filtrar jogos"></div>
   </div>
   <div id="matchesList" class="loading">Carregando...</div>
 </div>
