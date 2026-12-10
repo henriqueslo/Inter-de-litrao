@@ -83,4 +83,12 @@ run -f supabase/v2/002-rollback.sql
 run -f supabase/v2/002-rollback.sql
 run -c "do \$\$ begin assert (select count(*) from pg_constraint where conname in ('lineup_entries_numeros_ok','lineup_entries_camisa_ok','matches_placar_ok')) = 0; end \$\$;"
 run -f supabase/v2/002-integridade.sql   # reaplica depois do rollback
+# ---- F5.2: gol contra (007) com rollback ----
+run -f supabase/v2/007-gol-contra.sql
+run -f supabase/v2/007-gol-contra.sql
+run -f tests/db/test-gol-contra.sql
+run -f supabase/v2/007-rollback.sql
+run -f supabase/v2/007-rollback.sql
+run -c "do \$\$ begin assert not exists (select 1 from information_schema.columns where table_schema='public' and column_name in ('gols_contra_adv','gols_contra')), 'colunas removidas'; assert (select count(*) from information_schema.tables where table_schema='v2_arquivo' and table_name like '%gols\_contra\_%') >= 2, 'arquivo guardado'; end \$\$;"
+run -f supabase/v2/007-gol-contra.sql   # reaplica depois do rollback
 echo "✓ banco ok (migração, testes e ensaio de rollback)"

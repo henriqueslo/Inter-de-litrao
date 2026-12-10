@@ -35,7 +35,7 @@
 
   .match-header .chev.open{transform:rotate(180deg);}
 
-  .match-body{display:none; padding:14px; border-top:1px dashed var(--line);}
+  .match-body{text-align:left; display:none; padding:14px; border-top:1px dashed var(--line);}
 
   .match-body.open{display:block;}
 
@@ -49,23 +49,59 @@
   .lineup-block-title{font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); margin-bottom:10px;}
 
   .lineup-row{
-    display:grid; grid-template-columns:44px 1fr; gap:6px 8px; align-items:center;
-    background:var(--campo); border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:8px;
+    background:var(--campo); border:1px solid var(--line); border-radius:12px; padding:10px; margin-bottom:10px;
   }
+  .lineup-row.lineup-nova{border:1.5px dashed var(--ambar);}
+  .lineup-row[data-alterado]{border-left:4px solid var(--ambar);}
+  .lineup-row input[type=text], .lineup-row input[type=number]{padding:8px; font-size:15px; min-height:44px;}
+  .lr-head{display:grid; grid-template-columns:64px 1fr 104px; gap:8px; margin-bottom:10px;}
+  .lr-head .lr-name{font-weight:700;}
+  @media (max-width:420px){ .lr-head{grid-template-columns:64px 1fr;} .lr-head .lr-pos{grid-column:1 / -1;} }
+  .stat-inputs{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px 12px;}
+  @media (min-width:520px){ .stat-inputs{grid-template-columns:repeat(3, minmax(0, 1fr));} }
+  .stat-cell label{margin:0 0 3px; font-size:11px;}
+  .stepper{display:flex; align-items:stretch; gap:4px;}
+  .stepper input[type=number]{flex:1; min-width:0; width:100%; text-align:center; padding:6px 2px; font-weight:700; -moz-appearance:textfield;}
+  .stepper input[type=number]::-webkit-outer-spin-button, .stepper input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none; margin:0;}
+  .step-btn{flex:none; width:40px; min-height:44px; border:1.5px solid var(--line-strong); border-radius:10px; background:var(--surface); color:var(--ink); font-size:20px; font-weight:700; line-height:1; cursor:pointer; touch-action:manipulation;}
+  .step-btn:hover{background:var(--surface-2);}
+  .step-btn:active{background:var(--ambar);}
+  .lr-foot{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px;}
+  .mvp-label{display:flex; align-items:center; gap:8px; margin:0; min-height:44px; font-size:13px; text-transform:none; letter-spacing:0; color:var(--ink); cursor:pointer;}
+  .mvp-label input{width:20px; height:20px; accent-color:var(--veludo);}
+  .gc-field{margin-top:10px; max-width:220px;}
+  .field-hint{font-size:12px; color:var(--muted); margin:4px 0 0; line-height:1.4; max-width:none;}
+  .gc-field .field-hint{max-width:420px;}
+  .lineup-vazio{font-size:13px; color:var(--muted); margin:0 0 10px;}
 
-  .lineup-row input[type=text], .lineup-row input[type=number]{padding:6px 8px; font-size:13px;}
+  /* conta do placar: sempre à vista no topo da ficha */
+  .conta-placar{border-radius:12px; padding:10px 12px; margin-bottom:12px; font-size:13.5px; line-height:1.5; background:var(--campo); border:1.5px solid var(--line-strong);}
+  .conta-placar .conta-titulo{font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); margin-bottom:2px;}
+  .conta-placar.ok{border-color:var(--win); background:#E3F2E8;}
+  .conta-placar.aviso{border-color:var(--ambar); background:var(--gold-soft);}
+  .conta-placar.erro{border-color:var(--loss); background:#F7E1DE;}
+  .conta-placar .btn{margin-top:6px;}
 
-  .lineup-row .grid-full{grid-column:1 / -1;}
+  /* "Quem jogou?" */
+  .quem-jogou{background:var(--surface-2); border-radius:12px; margin:4px 0 12px;}
+  .quem-jogou > summary{cursor:pointer; list-style:none; padding:12px 14px; min-height:44px; display:flex; align-items:center; font-weight:700; font-size:14px;}
+  .quem-jogou > summary::-webkit-details-marker{display:none;}
+  .quem-jogou > summary::before{content:"+"; display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; margin-right:8px; border-radius:50%; background:var(--veludo); color:var(--ambar); font-size:15px;}
+  .quem-jogou[open] > summary::before{content:"−";}
+  .picker-body{padding:0 14px 14px;}
+  .pick-list{max-height:240px; overflow-y:auto; background:var(--campo); border:1px solid var(--line); border-radius:10px; margin:8px 0;}
+  .pick-item{display:flex; align-items:center; gap:10px; min-height:44px; padding:6px 12px; margin:0; font-size:14px; text-transform:none; letter-spacing:0; color:var(--ink); font-weight:600; border-top:1px solid var(--line); cursor:pointer;}
+  .pick-item:first-child{border-top:none;}
+  .pick-item input{width:20px; height:20px; accent-color:var(--veludo);}
+  .pick-item small{margin-left:auto; color:var(--muted); font-weight:500;}
+  .avulso{margin-top:14px; padding-top:10px; border-top:1px dashed var(--line-strong);}
+  .avulso-row{display:flex; gap:8px; align-items:center;}
+  .avulso-row input{flex:1; min-width:0;}
 
-  .lineup-row .stat-inputs{grid-column:1/-1; display:grid; grid-template-columns:repeat(4,1fr); gap:6px;}
-
-  .lineup-row .stat-inputs label{margin:0 0 2px; font-size:9px;}
-
-  .lineup-row .mvp-row{grid-column:1/-1; display:flex; align-items:center; gap:6px; font-size:12px;}
-
-  .lineup-row .row-actions{grid-column:1/-1; margin-top:2px;}
-
-  .lineup-add{background:var(--osso-2); border:1.5px dashed var(--ouro);}
+  /* barra de salvar: fica visível ao rolar a ficha */
+  .save-bar{position:sticky; bottom:0; z-index:5; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; margin-top:8px; background:var(--veludo); color:var(--on-dark); border-radius:12px; box-shadow:0 -4px 14px rgba(14,14,16,.2);}
+  .save-status{font-size:13px; color:var(--on-dark-muted);}
+  .save-status.sujo{color:var(--ambar); font-weight:700;}
 
   /* ---------- AUDITORIA (divergencia placar x ficha tecnica) ---------- */
   .audit-banner{

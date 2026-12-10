@@ -56,6 +56,7 @@ const rpc = (nome, corpo) => api('rpc/' + nome, { method: 'POST', body: corpo })
 function erroTexto(e, padrao){
   if(e.validacao || e.rede) return e.message;
   if(e.status === 403 || e.code === '42501') return 'Sem permissão para essa ação (sua conta é admin?).';
+  if(e.code === 'PGRST204' || /gols_contra/.test(e.message || '')) return 'O banco ainda não tem as colunas de gol contra. Rode a migração 007 (supabase/v2/007-gol-contra.sql) no Supabase e tente de novo.';
   if(e.code === '23514') return 'O banco recusou o valor: gols, assistências, cartões e placares não podem ser negativos, e a camisa vai de 0 a 999.';
   return padrao + (e.message ? ` (${e.message})` : '');
 }

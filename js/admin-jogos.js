@@ -1,11 +1,22 @@
-/* Admin: jogos e ficha técnica. Requer config.js, admin-common.js e admin-api.js. Sem handlers inline (delegação em data-act). */
+/* Admin: jogos e ficha técnica. Requer config.js, admin-common.js, admin-api.js e qualidade-logic.js. Sem handlers inline (delegação em data-act). */
 let PLAYER_ROSTER = []; // vem da tabela 'roster' no Supabase
 let MATCHES_CACHE = [];
+let LINEUP_HIST = null; // todas as fichas (para sugerir camisa/posição e repetir a escalação anterior)
+let novoSeq = 0;        // ids provisórios das linhas ainda não salvas
 const expandedMatches = {}; // match_id -> bool
 const $ = (id) => document.getElementById(id);
 
 async function onAdminReady(){
+  garantirListaPosicoes();
   await Promise.all([loadMatches(), loadPlayerRoster()]);
+}
+
+function garantirListaPosicoes(){
+  if($('posList')) return;
+  const dl = document.createElement('datalist');
+  dl.id = 'posList';
+  dl.innerHTML = Object.keys(QL.POSICOES).map(p => `<option value="${esc(p)}">`).join('');
+  document.body.appendChild(dl);
 }
 
 /* ---------- JOGOS ---------- */
@@ -25,17 +36,14 @@ async function loadMatches(){
 async function runAudit(){
   const banner = $('auditBanner');
   try{
-    const rows = await restAll('lineup_entries?select=match_id,gols&order=id.asc');
-    const golsPorJogo = {};
-    rows.forEach(r => { golsPorJogo[r.match_id] = (golsPorJogo[r.match_id] || 0) + (r.gols || 0); });
+    const rows = await restAll('lineup_entries?select=*&order=id.asc');
+    const fichasPorJogo = {};
+    rows.forEach(r => { (fichasPorJogo[r.match_id] = fichasPorJogo[r.match_id] || []).push(r); });
 
     const divergencias = [];
     MATCHES_CACHE.forEach(m => {
-      if(m.home_score === null || m.home_score === undefined) return; // jogo ainda sem placar, não audita
-      const golsFicha = golsPorJogo[m.id] || 0;
-      if(golsFicha !== m.home_score){
-        divergencias.push({ id: m.id, date: m.date, opponent: m.opponent, home_score: m.home_score, golsFicha });
-      }
+      const c = QL.conferirPlacar(m, fichasPorJogo[m.id]);
+      if(c.interOk === false) divergencias.push({ id: m.id, date: m.date, opponent: m.opponent, home_score: m.home_score, golsJogadores: c.golsJogadores, contra: c.golsContraAdv });
     });
 
     if(divergencias.length === 0){
@@ -46,9 +54,10 @@ async function runAudit(){
     const itemsHtml = divergencias.map(d => {
       const dt = new Date(d.date + 'T12:00:00');
       const label = dt.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'});
+      const ficha = d.contra ? `${d.golsJogadores} + ${d.contra} contra` : String(d.golsJogadores);
       return `<div class="audit-item" role="button" tabindex="0" data-act="go-audit" data-id="${d.id}">
         <span>${label} · vs ${esc(d.opponent || 'Adversário')}</span>
-        <span><b>Placar: ${d.home_score}</b> · Ficha: ${d.golsFicha}</span>
+        <span><b>Placar: ${d.home_score}</b> · Ficha: ${ficha}</span>
       </div>`;
     }).join('');
 
@@ -88,6 +97,15 @@ function matchCardHtml(m){
   </div>`;
 }
 
+/* Campo numérico com botões − e + (bom para o celular). O número continua digitável. */
+function stepperHtml(id, rotulo, min, max, valor){
+  return `<div class="stepper">
+    <button type="button" class="step-btn" data-act="step" data-target="${id}" data-delta="-1" aria-label="Diminuir ${esc(rotulo)}">−</button>
+    <input type="number" id="${id}" min="${min}" max="${max}" value="${valor}" inputmode="numeric">
+    <button type="button" class="step-btn" data-act="step" data-target="${id}" data-delta="1" aria-label="Aumentar ${esc(rotulo)}">+</button>
+  </div>`;
+}
+
 function matchEditPanelHtml(m){
   return `
     <div data-sujo id="medit-${m.id}">
@@ -96,6 +114,11 @@ function matchEditPanelHtml(m){
     <div class="score-inline score-gap">
       <div><label for="home-${m.id}" class="label-tight">Gols Inter</label><input type="number" id="home-${m.id}" min="0" max="99" value="${m.home_score ?? ''}"></div>
       <div><label for="away-${m.id}" class="label-tight">Gols advers.</label><input type="number" id="away-${m.id}" min="0" max="99" value="${m.away_score ?? ''}"></div>
+    </div>
+    <div class="gc-field">
+      <label for="gc-${m.id}" class="label-tight">Gol contra do adversário</label>
+      ${stepperHtml(`gc-${m.id}`, 'gol contra do adversário', 0, 30, m.gols_contra_adv ?? 0)}
+      <p class="field-hint">Gol que o adversário fez contra si mesmo: conta no placar do Inter, mas não é de nenhum jogador.</p>
     </div>
     <div class="checkbox-row"><input type="checkbox" id="open-${m.id}" ${m.is_open?'checked':''}> <label for="open-${m.id}" class="label-inline">Disponível pra marcar</label></div>
     <div class="checkbox-row"><input type="checkbox" id="folga-${m.id}" ${m.is_folga?'checked':''}> <label for="folga-${m.id}" class="label-inline">Folga</label></div>
@@ -133,9 +156,9 @@ async function toggleMatch(id){
   }
 }
 
-/* Lê e valida os campos do jogo; prefixo '' = formulário de novo jogo, senão o id do jogo */
+/* Lê e valida os campos do jogo; ids = { opp, home, away, open, folga, note, gc? } (gc só existe ao editar) */
 function lerJogo(ids){
-  return {
+  const dados = {
     opponent: lerTexto(ids.opp, 'Adversário', 80) || null,
     home_score: lerInt(ids.home, 'Gols Inter', { max: 99 }),
     away_score: lerInt(ids.away, 'Gols do adversário', { max: 99 }),
@@ -143,6 +166,8 @@ function lerJogo(ids){
     is_folga: $(ids.folga).checked,
     note: lerTexto(ids.note, 'Observação', 200) || null,
   };
+  if(ids.gc) dados.gols_contra_adv = lerInt(ids.gc, 'Gol contra do adversário', { max: 30, vazio: 0 });
+  return dados;
 }
 
 async function addMatch(btn){
@@ -164,10 +189,12 @@ async function addMatch(btn){
 async function saveMatch(id, btn){
   const msgEl = $(`matchMsg-${id}`);
   const r = await runAction(btn, msgEl, async () => {
-    const body = lerJogo({ opp:`opp-${id}`, home:`home-${id}`, away:`away-${id}`, open:`open-${id}`, folga:`folga-${id}`, note:`note-${id}` });
+    const body = lerJogo({ opp:`opp-${id}`, home:`home-${id}`, away:`away-${id}`, open:`open-${id}`, folga:`folga-${id}`, note:`note-${id}`, gc:`gc-${id}` });
     await api(`matches?id=eq.${Number(id)}`, { method: 'PATCH', body, headers: { Prefer: 'return=representation' } });
+    const m = MATCHES_CACHE.find(x => x.id === id);
+    if(m) Object.assign(m, body);
   }, { ok: 'Salvo!', erro: 'Erro ao salvar' });
-  if(r.ok) limparAlterado($(`medit-${id}`));
+  if(r.ok){ limparAlterado($(`medit-${id}`)); runAudit(); }
 }
 
 async function deleteMatch(id){
@@ -181,102 +208,286 @@ async function deleteMatch(id){
 }
 
 /* ---------- FICHA TÉCNICA (escalação por jogo) ---------- */
+async function carregarHistorico(){
+  if(LINEUP_HIST) return LINEUP_HIST;
+  try{ LINEUP_HIST = await restAll('lineup_entries?select=id,match_id,roster_id,player_name,shirt_number,position&order=id.desc'); }
+  catch(e){ if(e.expirada) throw e; LINEUP_HIST = []; }
+  return LINEUP_HIST;
+}
+
+/* camisa e posição que o jogador usou da última vez (por jogador do elenco) */
+function ultimoDoJogador(rosterId){
+  if(rosterId == null || !LINEUP_HIST) return null;
+  return LINEUP_HIST.find(f => f.roster_id === rosterId) || null;
+}
+
+/* escalação do jogo anterior mais recente que tenha ficha */
+function escalacaoAnterior(matchId){
+  const atual = MATCHES_CACHE.find(m => m.id === matchId);
+  if(!atual || !LINEUP_HIST) return [];
+  const comFicha = new Set(LINEUP_HIST.map(f => f.match_id));
+  const anterior = MATCHES_CACHE
+    .filter(m => m.id !== matchId && m.date < atual.date && comFicha.has(m.id))
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+  if(!anterior) return [];
+  return LINEUP_HIST.filter(f => f.match_id === anterior.id).sort((a, b) => (a.shirt_number ?? 999) - (b.shirt_number ?? 999));
+}
+
 async function loadLineup(matchId){
   const el = $(`lineupList-${matchId}`);
   if(!el) return;
   el.innerHTML = '<p class="loading">Carregando escalação...</p>';
   try{
-    const rows = await restAll(`lineup_entries?match_id=eq.${Number(matchId)}&select=*&order=shirt_number.asc,id.asc`);
-    el.innerHTML = rows.map(p => lineupRowHtml(matchId, p)).join('') + lineupAddRowHtml(matchId);
+    const [rows] = await Promise.all([
+      restAll(`lineup_entries?match_id=eq.${Number(matchId)}&select=*&order=shirt_number.asc,id.asc`),
+      carregarHistorico(),
+    ]);
+    el.innerHTML = `
+      <div class="conta-placar" id="conta-${matchId}" role="status" aria-live="polite"></div>
+      <div class="lineup-rows" id="lineupRows-${matchId}">${rows.map(p => lineupRowHtml(matchId, p, false)).join('')}</div>
+      <p class="lineup-vazio" id="lineupVazio-${matchId}" ${rows.length ? 'hidden' : ''}>Nenhum jogador na ficha ainda. Use “Quem jogou?” logo abaixo.</p>
+      ${pickerHtml(matchId, rows)}
+      <div class="save-bar">
+        <span class="save-status" id="fichaStatus-${matchId}" aria-live="polite">Sem alterações</span>
+        <button class="btn btn-ouro" data-act="save-ficha" data-match="${matchId}">Salvar ficha</button>
+      </div>
+      <div id="lineupMsg-${matchId}" aria-live="polite"></div>`;
+    atualizarConta(matchId);
   }catch(e){
     if(!e.expirada) el.innerHTML = `<p class="error-msg">${esc(erroTexto(e, 'Erro ao carregar escalação'))}</p>`;
   }
 }
 
-function lineupRowHtml(matchId, p){
-  return `<div class="lineup-row" id="lineup-${p.id}" data-sujo>
-    <input type="number" id="lnum-${p.id}" min="0" max="999" value="${p.shirt_number ?? ''}" placeholder="Nº" aria-label="Número da camisa">
-    <input type="text" id="lpos-${p.id}" maxlength="20" value="${esc(p.position||'')}" placeholder="Posição" aria-label="Posição">
-    <input type="text" class="grid-full" id="lname-${p.id}" list="playerRosterList" maxlength="60" value="${esc(p.player_name||'')}" placeholder="Nome do jogador" aria-label="Nome do jogador" data-autofill>
+function lineupRowHtml(matchId, p, novo){
+  const id = p.id;
+  return `<div class="lineup-row${novo ? ' lineup-nova' : ''}" id="lineup-${id}" data-sujo data-row="${id}" ${novo ? 'data-new="1"' : ''}>
+    <div class="lr-head">
+      <input type="number" class="lr-num" id="lnum-${id}" min="0" max="999" value="${p.shirt_number ?? ''}" placeholder="Nº" aria-label="Número da camisa">
+      <input type="text" class="lr-name" id="lname-${id}" list="playerRosterList" maxlength="60" value="${esc(p.player_name||'')}" placeholder="Nome do jogador" aria-label="Nome do jogador" data-autofill>
+      <input type="text" class="lr-pos" id="lpos-${id}" list="posList" maxlength="20" value="${esc(p.position||'')}" placeholder="Posição" aria-label="Posição">
+    </div>
     <div class="stat-inputs">
-      <div><label for="lgols-${p.id}">Gols</label><input type="number" id="lgols-${p.id}" min="0" max="50" value="${p.gols ?? 0}"></div>
-      <div><label for="lassist-${p.id}">Assist.</label><input type="number" id="lassist-${p.id}" min="0" max="50" value="${p.assistencias ?? 0}"></div>
-      <div><label for="lam-${p.id}">Amarelo</label><input type="number" id="lam-${p.id}" min="0" max="10" value="${p.amarelo ?? 0}"></div>
-      <div><label for="lve-${p.id}">Vermelho</label><input type="number" id="lve-${p.id}" min="0" max="10" value="${p.vermelho ?? 0}"></div>
+      <div class="stat-cell"><label for="lgols-${id}">Gols</label>${stepperHtml(`lgols-${id}`, 'gols', 0, 50, p.gols ?? 0)}</div>
+      <div class="stat-cell"><label for="lassist-${id}">Assistências</label>${stepperHtml(`lassist-${id}`, 'assistências', 0, 50, p.assistencias ?? 0)}</div>
+      <div class="stat-cell"><label for="lam-${id}">Amarelo</label>${stepperHtml(`lam-${id}`, 'amarelos', 0, 10, p.amarelo ?? 0)}</div>
+      <div class="stat-cell"><label for="lve-${id}">Vermelho</label>${stepperHtml(`lve-${id}`, 'vermelhos', 0, 10, p.vermelho ?? 0)}</div>
+      <div class="stat-cell"><label for="lgc-${id}">Gol contra</label>${stepperHtml(`lgc-${id}`, 'gols contra', 0, 10, p.gols_contra ?? 0)}</div>
     </div>
-    <div class="mvp-row"><input type="checkbox" id="lmvp-${p.id}" ${p.mvp?'checked':''}> <label for="lmvp-${p.id}" class="label-inline">MVP da partida</label></div>
-    <div class="row-actions">
-      <button class="btn btn-ouro btn-sm" data-act="save-lineup" data-match="${matchId}" data-row="${p.id}">Salvar</button>
-      <button class="btn btn-vermelho btn-sm" data-act="delete-lineup" data-match="${matchId}" data-row="${p.id}">Remover</button>
+    <div class="lr-foot">
+      <label class="mvp-label"><input type="checkbox" class="mvp-box" id="lmvp-${id}" ${p.mvp ? 'checked' : ''}> MVP da partida</label>
+      <button type="button" class="btn btn-vermelho btn-sm" data-act="delete-lineup" data-match="${matchId}" data-row="${id}">Remover</button>
     </div>
-    <div id="lineupMsg-${p.id}" aria-live="polite"></div>
   </div>`;
 }
 
-function lineupAddRowHtml(matchId){
-  return `<div class="lineup-row lineup-add" id="lineup-new-${matchId}" data-sujo>
-    <input type="number" id="newlnum-${matchId}" min="0" max="999" placeholder="Nº" aria-label="Número da camisa">
-    <input type="text" id="newlpos-${matchId}" maxlength="20" placeholder="Posição" aria-label="Posição">
-    <input type="text" class="grid-full" id="newlname-${matchId}" list="playerRosterList" maxlength="60" placeholder="Nome do jogador" aria-label="Nome do jogador" data-autofill>
-    <div class="stat-inputs">
-      <div><label for="newlgols-${matchId}">Gols</label><input type="number" id="newlgols-${matchId}" min="0" max="50" value="0"></div>
-      <div><label for="newlassist-${matchId}">Assist.</label><input type="number" id="newlassist-${matchId}" min="0" max="50" value="0"></div>
-      <div><label for="newlam-${matchId}">Amarelo</label><input type="number" id="newlam-${matchId}" min="0" max="10" value="0"></div>
-      <div><label for="newlve-${matchId}">Vermelho</label><input type="number" id="newlve-${matchId}" min="0" max="10" value="0"></div>
+/* "Quem jogou?": escolhe do elenco, em vez de digitar nome por nome */
+function pickerHtml(matchId, rows){
+  const naFicha = new Set(rows.map(r => r.roster_id).filter(x => x != null));
+  const nomesNaFicha = new Set(rows.map(r => QL.norm(r.player_name)));
+  const itens = PLAYER_ROSTER
+    .filter(p => !naFicha.has(p.id) && !nomesNaFicha.has(QL.norm(p.name)))
+    .map(p => `<label class="pick-item"><input type="checkbox" value="${p.id}"> <span>${esc(p.name)}</span> <small>${esc(p.position || '')}</small></label>`)
+    .join('');
+  return `<details class="quem-jogou" id="picker-${matchId}" ${rows.length ? '' : 'open'}>
+    <summary>Quem jogou? Adicionar jogadores à ficha</summary>
+    <div class="picker-body">
+      <label for="pickSearch-${matchId}">Buscar no elenco</label>
+      <input type="text" id="pickSearch-${matchId}" data-pick-filter="${matchId}" placeholder="Digite parte do nome" autocomplete="off">
+      <div class="pick-list" id="pickList-${matchId}">${itens || '<p class="loading loading-sm">Todos do elenco já estão na ficha.</p>'}</div>
+      <div class="row-actions">
+        <button type="button" class="btn btn-ouro btn-sm" data-act="picker-add" data-match="${matchId}">Adicionar marcados</button>
+        <button type="button" class="btn btn-outline btn-sm" data-act="repeat-last" data-match="${matchId}">Repetir escalação do último jogo</button>
+      </div>
+      <div class="avulso">
+        <label for="newlname-${matchId}">Jogador fora do elenco (avulso)</label>
+        <div class="avulso-row">
+          <input type="text" id="newlname-${matchId}" list="playerRosterList" maxlength="60" placeholder="Nome do jogador" autocomplete="off">
+          <button type="button" class="btn btn-outline btn-sm" data-act="add-lineup" data-match="${matchId}">Adicionar à ficha</button>
+        </div>
+      </div>
+      <div id="lineupAddMsg-${matchId}" aria-live="polite"></div>
     </div>
-    <div class="mvp-row"><input type="checkbox" id="newlmvp-${matchId}"> <label for="newlmvp-${matchId}" class="label-inline">MVP da partida</label></div>
-    <div class="row-actions">
-      <button class="btn btn-ouro btn-sm" data-act="add-lineup" data-match="${matchId}">+ Adicionar jogador a esta ficha</button>
-    </div>
-    <div id="lineupAddMsg-${matchId}" aria-live="polite"></div>
-  </div>`;
+  </details>`;
 }
 
-/* Lê e valida uma linha da ficha. p = prefixo dos ids ('l' com sufixo -ID, 'newl' com -MATCH) */
-function lerFicha(p, sufixo){
-  const nomeDigitado = lerTexto(`${p}name-${sufixo}`, 'Nome do jogador', 60);
+/* Põe linhas novas na ficha (ainda não salvas) */
+function adicionarLinhas(matchId, itens){
+  const box = $(`lineupRows-${matchId}`);
+  if(!box || !itens.length) return 0;
+  const jaTem = new Set([...box.querySelectorAll('.lr-name')].map(i => QL.norm(i.value)));
+  let n = 0, ultimo = null;
+  itens.forEach(it => {
+    if(!it.player_name || jaTem.has(QL.norm(it.player_name))) return;
+    jaTem.add(QL.norm(it.player_name));
+    const p = { id: 'n' + (++novoSeq), player_name: it.player_name, shirt_number: it.shirt_number ?? null, position: it.position || '', gols: 0, assistencias: 0, amarelo: 0, vermelho: 0, gols_contra: 0, mvp: false };
+    box.insertAdjacentHTML('beforeend', lineupRowHtml(matchId, p, true));
+    const linha = $(`lineup-${p.id}`);
+    linha.dataset.alterado = '1';
+    ultimo = linha;
+    n++;
+  });
+  if(n){
+    const vazio = $(`lineupVazio-${matchId}`); if(vazio) vazio.hidden = true;
+    atualizarStatusFicha(matchId); atualizarConta(matchId);
+    if(ultimo) ultimo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  return n;
+}
+
+function pickerAdd(matchId){
+  const msgEl = $(`lineupAddMsg-${matchId}`);
+  const marcados = [...document.querySelectorAll(`#pickList-${matchId} input[type=checkbox]:checked`)];
+  if(!marcados.length){ msgEl.innerHTML = '<p class="error-msg">Marque quem jogou na lista.</p>'; return; }
+  const itens = marcados.map(cb => {
+    const r = PLAYER_ROSTER.find(p => String(p.id) === cb.value);
+    const ult = r ? ultimoDoJogador(r.id) : null;
+    return r ? { player_name: r.name, shirt_number: ult ? ult.shirt_number : null, position: (ult && ult.position) || r.position || '' } : null;
+  }).filter(Boolean);
+  const n = adicionarLinhas(matchId, itens);
+  marcados.forEach(cb => { cb.closest('.pick-item').remove(); });
+  msgEl.innerHTML = `<p class="success-msg">${n} jogador(es) na ficha. Ajuste gols e cartões e toque em Salvar ficha.</p>`;
+}
+
+function repetirUltima(matchId){
+  const msgEl = $(`lineupAddMsg-${matchId}`);
+  const anterior = escalacaoAnterior(matchId);
+  if(!anterior.length){ msgEl.innerHTML = '<p class="error-msg">Não há ficha de jogo anterior para copiar.</p>'; return; }
+  const n = adicionarLinhas(matchId, anterior.map(f => ({ player_name: f.player_name, shirt_number: f.shirt_number, position: f.position })));
+  msgEl.innerHTML = n
+    ? `<p class="success-msg">${n} jogador(es) copiados do jogo anterior, com gols e cartões zerados. Toque em Salvar ficha.</p>`
+    : '<p class="error-msg">Todos do jogo anterior já estão nesta ficha.</p>';
+}
+
+function addAvulso(matchId){
+  const msgEl = $(`lineupAddMsg-${matchId}`);
+  const campo = $(`newlname-${matchId}`);
+  const nome = campo.value.trim();
+  if(!nome){ msgEl.innerHTML = '<p class="error-msg">Digite o nome do jogador.</p>'; return; }
+  const achado = findRosterByName(nome);
+  const ult = achado ? ultimoDoJogador(achado.id) : null;
+  const n = adicionarLinhas(matchId, [{ player_name: (achado || {}).name || nome, shirt_number: ult ? ult.shirt_number : null, position: (ult && ult.position) || (achado && achado.position) || '' }]);
+  msgEl.innerHTML = n ? '' : '<p class="error-msg">Esse jogador já está na ficha.</p>';
+  if(n) campo.value = '';
+}
+
+/* Lê e valida uma linha da ficha (ids lnum-ID, lname-ID, ...) */
+function lerFicha(sufixo){
+  const nomeDigitado = lerTexto(`lname-${sufixo}`, 'Nome do jogador', 60);
   const achado = findRosterByName(nomeDigitado);
   return {
-    shirt_number: lerInt(`${p}num-${sufixo}`, 'Camisa', { max: 999 }),
-    position: lerTexto(`${p}pos-${sufixo}`, 'Posição', 20) || null,
+    shirt_number: lerInt(`lnum-${sufixo}`, 'Camisa', { max: 999 }),
+    position: lerTexto(`lpos-${sufixo}`, 'Posição', 20) || null,
     player_name: (achado || {}).name || nomeDigitado,
     roster_id: (achado || {}).id ?? null,
-    gols: lerInt(`${p}gols-${sufixo}`, 'Gols', { max: 50, vazio: 0 }),
-    assistencias: lerInt(`${p}assist-${sufixo}`, 'Assistências', { max: 50, vazio: 0 }),
-    amarelo: lerInt(`${p}am-${sufixo}`, 'Amarelos', { max: 10, vazio: 0 }),
-    vermelho: lerInt(`${p}ve-${sufixo}`, 'Vermelhos', { max: 10, vazio: 0 }),
-    mvp: $(`${p}mvp-${sufixo}`).checked,
+    gols: lerInt(`lgols-${sufixo}`, 'Gols', { max: 50, vazio: 0 }),
+    assistencias: lerInt(`lassist-${sufixo}`, 'Assistências', { max: 50, vazio: 0 }),
+    amarelo: lerInt(`lam-${sufixo}`, 'Amarelos', { max: 10, vazio: 0 }),
+    vermelho: lerInt(`lve-${sufixo}`, 'Vermelhos', { max: 10, vazio: 0 }),
+    gols_contra: lerInt(`lgc-${sufixo}`, 'Gols contra', { max: 10, vazio: 0 }),
+    mvp: $(`lmvp-${sufixo}`).checked,
   };
 }
 
-async function addLineupRow(matchId, btn){
-  const msgEl = $(`lineupAddMsg-${matchId}`);
+/* Salva a ficha inteira de uma vez. Primeiro as alterações (repetir é seguro), por último os jogadores novos
+   num único envio: se algo falhar, nada fica pela metade e dá para tentar de novo. */
+async function saveFicha(matchId, btn){
+  const msgEl = $(`lineupMsg-${matchId}`);
+  const linhas = [...document.querySelectorAll(`#lineupRows-${matchId} .lineup-row`)];
+  let nSalvos = 0;
   const r = await runAction(btn, msgEl, async () => {
-    const body = { match_id: Number(matchId), ...lerFicha('newl', matchId) };
-    if(!body.player_name) throw validacao('Digite o nome do jogador.');
-    await api('lineup_entries', { method: 'POST', body, headers: { Prefer: 'return=representation' } });
-  }, { erro: 'Erro ao adicionar' });
-  if(r.ok) loadLineup(matchId);
-}
-
-async function saveLineupRow(matchId, rowId, btn){
-  const msgEl = $(`lineupMsg-${rowId}`);
-  const r = await runAction(btn, msgEl, async () => {
-    const body = lerFicha('l', rowId);
-    if(!body.player_name) throw validacao('Digite o nome do jogador.');
-    await api(`lineup_entries?id=eq.${Number(rowId)}`, { method: 'PATCH', body, headers: { Prefer: 'return=representation' } });
-  }, { ok: 'Salvo!', erro: 'Erro ao salvar' });
-  if(r.ok) limparAlterado($(`lineup-${rowId}`));
+    const alteracoes = [], novos = [];
+    linhas.forEach(linha => {
+      const id = linha.dataset.row;
+      const nome = $(`lname-${id}`).value.trim() || 'Jogador sem nome';
+      let corpo;
+      try{ corpo = lerFicha(id); }
+      catch(e){ if(e.validacao) e.message = `${nome}: ${e.message}`; throw e; }
+      if(!corpo.player_name) throw validacao('Há um jogador sem nome na ficha.');
+      if(linha.dataset.new) novos.push({ match_id: Number(matchId), ...corpo });
+      else if(linha.dataset.alterado) alteracoes.push({ id, corpo });
+    });
+    if(!alteracoes.length && !novos.length) throw validacao('Nada para salvar: a ficha não tem alterações.');
+    for(const a of alteracoes){
+      await api(`lineup_entries?id=eq.${Number(a.id)}`, { method: 'PATCH', body: a.corpo, headers: { Prefer: 'return=minimal' } });
+    }
+    if(novos.length) await api('lineup_entries', { method: 'POST', body: novos, headers: { Prefer: 'return=minimal' } });
+    nSalvos = alteracoes.length + novos.length;
+  }, { erro: 'Erro ao salvar a ficha' });
+  if(!r.ok) return;
+  linhas.forEach(l => limparAlterado(l));
+  LINEUP_HIST = null;
+  await loadLineup(matchId);
+  runAudit();
+  const novoMsg = $(`lineupMsg-${matchId}`);
+  if(novoMsg){
+    novoMsg.innerHTML = `<p class="success-msg">Ficha salva! (${nSalvos} linha${nSalvos === 1 ? '' : 's'})</p>`;
+    setTimeout(() => { if(novoMsg.isConnected) novoMsg.innerHTML = ''; }, 3000);
+  }
 }
 
 async function deleteLineupRow(matchId, rowId){
-  if(!await confirmar('Remover da ficha?', '<p>Remover este jogador da ficha técnica deste jogo?</p>', 'Remover')) return;
+  const linha = $(`lineup-${rowId}`);
+  if(linha && linha.dataset.new){ // ainda não foi salva: basta tirar da tela
+    linha.remove();
+    atualizarStatusFicha(matchId); atualizarConta(matchId);
+    return;
+  }
+  if(!await confirmar('Remover da ficha?', '<p>Remover este jogador da ficha técnica deste jogo?</p><p>Os votos de craque que ele recebeu <b>neste jogo</b> também serão apagados. Essa ação não pode ser desfeita.</p>', 'Remover')) return;
   try{
     await api(`lineup_entries?id=eq.${Number(rowId)}`, { method: 'DELETE' });
+    LINEUP_HIST = null;
     loadLineup(matchId);
+    runAudit();
   }catch(e){
     if(!e.expirada) avisar('Não foi possível remover', erroTexto(e, 'Erro ao excluir'));
   }
+}
+
+/* ---------- conta do placar (sempre à vista) ---------- */
+function numDe(id){ const el = $(id); const v = el ? el.value.trim() : ''; return v === '' ? null : Number(v); }
+function somaCampos(matchId, prefixo){
+  return [...document.querySelectorAll(`#lineupRows-${matchId} input[id^="${prefixo}-"]`)].reduce((s, i) => s + (Number(i.value) || 0), 0);
+}
+
+function atualizarConta(matchId){
+  const el = $(`conta-${matchId}`);
+  if(!el) return;
+  const jogadores = somaCampos(matchId, 'lgols');
+  const contraInter = somaCampos(matchId, 'lgc');
+  const contraAdv = numDe(`gc-${matchId}`) || 0;
+  const total = jogadores + contraAdv;
+  const home = numDe(`home-${matchId}`);
+  const away = numDe(`away-${matchId}`);
+  const partes = contraAdv ? `${jogadores} gol(s) dos jogadores + ${contraAdv} gol(s) contra do adversário = <b>${total}</b>` : `${jogadores} gol(s) dos jogadores = <b>${total}</b>`;
+  let inter, classe = 'ok';
+  if(home === null){
+    classe = 'aviso';
+    inter = `Placar do Inter ainda em branco. <button type="button" class="btn btn-outline btn-sm" data-act="use-score" data-match="${matchId}" data-value="${total}">Usar ${total} como placar do Inter</button>`;
+  }else if(home === total){
+    inter = `Placar do Inter <b>${home}</b> ✓ bate com a ficha.`;
+  }else{
+    classe = 'erro';
+    inter = `Placar do Inter está em <b>${home}</b> e não bate. <button type="button" class="btn btn-outline btn-sm" data-act="use-score" data-match="${matchId}" data-value="${total}">Usar ${total} como placar do Inter</button>`;
+  }
+  let adv = '';
+  if(contraInter > 0){
+    if(away !== null && away < contraInter){
+      classe = 'erro';
+      adv = `<div>Gol contra de jogadores do Inter: <b>${contraInter}</b> (contam para o adversário). O placar do adversário está em <b>${away}</b>, menor que isso: corrija.</div>`;
+    }else{
+      adv = `<div>Gol contra de jogadores do Inter: <b>${contraInter}</b> (já contam no placar do adversário${away !== null ? `, que está em ${away}` : ''}).</div>`;
+    }
+  }
+  el.className = `conta-placar ${classe}`;
+  el.innerHTML = `<div class="conta-titulo">Conta do placar</div><div>${partes}</div><div>${inter}</div>${adv}`;
+}
+
+function atualizarStatusFicha(matchId){
+  const st = $(`fichaStatus-${matchId}`);
+  if(!st) return;
+  const n = document.querySelectorAll(`#lineupRows-${matchId} [data-alterado]`).length;
+  st.textContent = n ? `${n} linha${n === 1 ? '' : 's'} com alterações não salvas` : 'Sem alterações';
+  st.classList.toggle('sujo', n > 0);
 }
 
 /* Acha o jogador do elenco pelo nome digitado (ignora maiúsculas e espaços nas pontas).
@@ -288,10 +499,15 @@ function findRosterByName(name){
   return hits.length === 1 ? hits[0] : null;
 }
 
-function autofillPosition(nameInput){
-  const posInput = nameInput.previousElementSibling;
-  const found = PLAYER_ROSTER.find(p => p.name === nameInput.value);
-  if(found && posInput && !posInput.value) posInput.value = found.position || '';
+/* Ao escolher um nome do elenco numa linha, sugere camisa e posição usadas antes (só se estiverem vazias) */
+function autofillLinha(nameInput){
+  const id = nameInput.id.replace('lname-', '');
+  const achado = findRosterByName(nameInput.value);
+  if(!achado) return;
+  const ult = ultimoDoJogador(achado.id);
+  const pos = $(`lpos-${id}`), num = $(`lnum-${id}`);
+  if(pos && !pos.value) pos.value = (ult && ult.position) || achado.position || '';
+  if(num && !num.value && ult && ult.shirt_number != null) num.value = ult.shirt_number;
 }
 
 async function loadPlayerRoster(){
@@ -301,6 +517,11 @@ async function loadPlayerRoster(){
 }
 
 /* ---------- eventos ---------- */
+function idDoJogoDe(el){
+  const corpo = el.closest && el.closest('.match-body');
+  return corpo ? Number(corpo.id.replace('body-', '')) : null;
+}
+
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]'); if(!b) return;
   const act = b.dataset.act;
@@ -309,12 +530,50 @@ document.addEventListener('click', (e) => {
   else if(act === 'add-match') addMatch(b);
   else if(act === 'save-match') saveMatch(Number(b.dataset.id), b);
   else if(act === 'delete-match') deleteMatch(Number(b.dataset.id));
-  else if(act === 'save-lineup') saveLineupRow(Number(b.dataset.match), Number(b.dataset.row), b);
-  else if(act === 'delete-lineup') deleteLineupRow(Number(b.dataset.match), Number(b.dataset.row));
-  else if(act === 'add-lineup') addLineupRow(Number(b.dataset.match), b);
+  else if(act === 'save-ficha') saveFicha(Number(b.dataset.match), b);
+  else if(act === 'delete-lineup') deleteLineupRow(Number(b.dataset.match), b.dataset.row);
+  else if(act === 'add-lineup') addAvulso(Number(b.dataset.match));
+  else if(act === 'picker-add') pickerAdd(Number(b.dataset.match));
+  else if(act === 'repeat-last') repetirUltima(Number(b.dataset.match));
+  else if(act === 'step'){
+    const campo = $(b.dataset.target); if(!campo) return;
+    const min = campo.min === '' ? 0 : Number(campo.min), max = campo.max === '' ? 999 : Number(campo.max);
+    const novo = Math.min(max, Math.max(min, (Number(campo.value) || 0) + Number(b.dataset.delta)));
+    campo.value = String(novo);
+    campo.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  else if(act === 'use-score'){
+    const id = Number(b.dataset.match);
+    const home = $(`home-${id}`);
+    if(home){
+      home.value = b.dataset.value;
+      home.dispatchEvent(new Event('input', { bubbles: true }));
+      const msg = $(`matchMsg-${id}`);
+      if(msg) msg.innerHTML = '<p class="success-msg">Placar do Inter ajustado na tela. Toque em “Salvar jogo” para gravar.</p>';
+    }
+  }
 });
+
+document.addEventListener('input', (e) => {
+  const id = idDoJogoDe(e.target);
+  if(id !== null){ atualizarConta(id); atualizarStatusFicha(id); }
+  const filtro = e.target.dataset && e.target.dataset.pickFilter;
+  if(filtro){
+    const q = QL.norm(e.target.value);
+    document.querySelectorAll(`#pickList-${filtro} .pick-item`).forEach(it => { it.hidden = q && !QL.norm(it.textContent).includes(q); });
+  }
+});
+
 document.addEventListener('change', (e) => {
-  if(e.target.matches('input[data-autofill]')) autofillPosition(e.target);
+  if(e.target.matches('input[data-autofill]')) autofillLinha(e.target);
+  // MVP é um só por partida: marcar um desmarca os outros
+  if(e.target.matches('.mvp-box') && e.target.checked){
+    const caixa = e.target.closest('.lineup-rows');
+    caixa.querySelectorAll('.mvp-box').forEach(o => {
+      if(o !== e.target && o.checked){ o.checked = false; o.closest('.lineup-row').dataset.alterado = '1'; }
+    });
+    const id = idDoJogoDe(e.target); if(id !== null) atualizarStatusFicha(id);
+  }
 });
 
 /* ---------- INIT ---------- */

@@ -20,6 +20,7 @@ function fmtDate(dateStr){
 function playerRowHtml(p){
   const badges = [];
   if(p.gols > 0) badges.push(`<span class="badge-chip">${p.gols} gol${p.gols===1?'':'s'}</span>`);
+  if(p.gols_contra > 0) badges.push(`<span class="badge-chip">${p.gols_contra} gol${p.gols_contra===1?'':'s'} contra</span>`);
   if(p.assistencias > 0) badges.push(`<span class="badge-chip">${p.assistencias} assist.</span>`);
   if(p.amarelo > 0) badges.push(`<span class="badge-chip yellow">${p.amarelo} amarelo${p.amarelo===1?'':'s'}</span>`);
   if(p.vermelho > 0) badges.push(`<span class="badge-chip red">${p.vermelho} vermelho${p.vermelho===1?'':'s'}</span>`);
@@ -446,6 +447,7 @@ async function shareResultCard(){
   // gols e assistencias
   const scorers = lineup.filter(p => p.gols > 0).sort((a,b)=>b.gols-a.gols)
     .map(p => `${p.player_name}${p.gols > 1 ? ' ('+p.gols+')' : ''}`);
+  if(m.gols_contra_adv > 0) scorers.push(`Gol contra do adversário${m.gols_contra_adv > 1 ? ' ('+m.gols_contra_adv+')' : ''}`);
   const assisters = lineup.filter(p => p.assistencias > 0).sort((a,b)=>b.assistencias-a.assistencias)
     .map(p => `${p.player_name}${p.assistencias > 1 ? ' ('+p.assistencias+')' : ''}`);
   const mvpNames = (window._mvpNames && window._mvpNames.length)
@@ -590,6 +592,7 @@ async function init(){
             <div class="team">${esc(m.opponent || 'Adversário')}</div>
           </div>
           <div class="summary-footer">${resultTagHtml(m.home_score, m.away_score)}</div>
+          ${m.gols_contra_adv > 0 ? `<div class="gc-note">Inclui ${m.gols_contra_adv} gol${m.gols_contra_adv===1?'':'s'} contra do adversário</div>` : ''}
           <div class="venue">A.A. Anhangüera · Rua dos Italianos, 1261 – Bom Retiro</div>
           ${m.home_score !== null ? '<div class="share-wrap"><button class="btn btn-ouro" onclick="shareResultCard()">Compartilhar resultado</button><div id="shareMsg" role="status" aria-live="polite"></div></div>' : ''}
         </div>
