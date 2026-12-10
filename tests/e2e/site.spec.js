@@ -82,7 +82,7 @@ test.describe('partida', () => {
     await expect(escalacao).toContainText('Fulano');
     await expect(escalacao).toContainText('Ciclano');
     await expect(escalacao).toContainText('Reserva');
-    await expect(escalacao).toContainText('MVP');
+    await expect(escalacao.locator('.sl-mvp')).toHaveCount(1); // craque da partida marcado no campo
     await expect(page.locator('.match-nav')).toContainText('Bar do Zé'); // próximo jogo
   });
 
